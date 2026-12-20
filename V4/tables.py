@@ -52,13 +52,13 @@ def table_audit(table, figure, add):
 
 
 def table_main(table, figure, add):
-    m = pd.read_csv(RES / 'metrics.csv')
-    s = pd.read_csv(RES / 'seeds.csv')
+    m = pd.concat([pd.read_csv(RES / f'{prefix}metrics.csv') for prefix in ('', 'sensitivity_')])
+    s = pd.concat([pd.read_csv(RES / f'{prefix}seeds.csv') for prefix in ('', 'sensitivity_')])
     sd = s.groupby(['site', 'model']).MAE.std()
     rows = [['Data', 'Model', 'MAE', 'Seed SD', 'RMSE', 'R²', 'Gini', 'Spearman', 'Lift', 'Sales ratio']]
     for site, label, cur in SITES:
         x = m[m.site == site].set_index('model')
-        for k, mod in enumerate(ORDER + ['Zero']):
+        for k, mod in enumerate(ORDER + ['HT-ext', 'Zero']):
             if mod not in x.index:
                 continue
             r = x.loc[mod]
@@ -66,7 +66,7 @@ def table_main(table, figure, add):
             rows.append([site if k == 0 else '', mod, num(r.MAE), dash(sd.get((site, mod), np.nan), 2), num(r.RMSE, 1),
                          dash(r.R2), dash(r.Gini), dash(r.Spearman), dash(r.Lift, 2), num(r.Ratio, 2)])
     table('Table 3. Out-of-time accuracy on the five test origins', rows, [1.0, 2.2, 1.5, 1.3, 1.6, 1.2, 1.2, 1.5, 1.1, 1.5],
-          size=9, note='MAE and RMSE are in £ (UK) and $ (CJ). Gini, Spearman and lift are averaged over origins. Seed SD is the standard deviation of MAE across the five training seeds. Sales ratio is predicted over realized revenue.')
+          size=9, note='Errors are in £ (UK) or $ (CJ). Rank metrics average over origins. Seed SD measures variation in MAE across five fits. Sales ratio divides predicted by realized revenue. HT-ext is the post hoc search.')
 
 
 def table_tests(table, figure, add):
@@ -102,6 +102,39 @@ def table_groups(table, figure, add):
           note='An asterisk marks the lowest MAE in each row.')
 
 
+def figure_design(table, figure, add):
+    import matplotlib
+    matplotlib.use('Agg')
+    import matplotlib.pyplot as plt
+    from matplotlib.patches import Rectangle, FancyArrowPatch
+
+    stages = [
+        ('Audit the UK pipeline', 'Check transaction dates', 'Repeat customer splits'),
+        ('Roll forecast origins', 'UK and CJ separately', 'Fit → validate → refit'),
+        ('Forecast revenue', 'Compare ten models', 'Score at five origins'),
+        ('Test differences', 'Resample customers', 'Adjust MAE tests'),
+    ]
+    fig = plt.figure(figsize=(7.05, 0.96))
+    ax = fig.add_axes([0, 0, 1, 1], xlim=(0, 4), ylim=(0, 1))
+    ax.axis('off')
+    for i, (title, first, second) in enumerate(stages):
+        x = i + 0.5
+        color = '#284961' if i == 0 else '#155D63'
+        ax.add_patch(Rectangle((x - .451, .06), .902, .88, fc='#F1F5F7', ec=color, lw=.65))
+        ax.add_patch(Rectangle((x - .451, .59), .902, .35, fc=color, ec='none'))
+        for y, label in [(.765, title), (.425, first), (.205, second)]:
+            ax.text(x, y, label, ha='center', va='center', family='Times New Roman',
+                    fontsize=9.6 if label == title else 9.1, color='white' if label == title else '#152A36',
+                    weight='bold' if label == title else 'normal')
+        if i:
+            ax.add_patch(FancyArrowPatch((i - .047, .5), (i + .045, .5), arrowstyle='-|>',
+                                         mutation_scale=9, color='#284961', shrinkA=0, shrinkB=0))
+    out = RES / 'figure1.png'
+    fig.savefig(out, dpi=400)
+    plt.close(fig)
+    figure(out, 'Figure 1. Study design. The audit varies customer splits at a fixed UK cutoff. The benchmark moves the cutoff forward separately for each retailer.', width=17.8)
+
+
 def figure_seeds(table, figure, add):
     import matplotlib
     matplotlib.use('Agg')
@@ -127,7 +160,7 @@ def figure_seeds(table, figure, add):
         ax.grid(axis='x', alpha=0.3)
     axes[1].legend(loc='lower right', fontsize=8, frameon=False)
     fig.tight_layout()
-    out = RES / 'figure1.png'
+    out = RES / 'figure2.png'
     fig.savefig(out, dpi=300)
     plt.close(fig)
-    figure(out, 'Figure 1. Test MAE of each model. Blue points are the seed-averaged forecasts, red points the five single-seed fits, and the dashed line marks BG/NBD+GG.', width=16)
+    figure(out, 'Figure 2. Test MAE in the primary benchmark. Blue points show the forecasts used for scoring, red points show individual fits, and the dashed line marks BG/NBD+GG.', width=16)

@@ -45,11 +45,13 @@ def neural_tensors(d, arr, a, b):
     return [to(x, a) for x in full], [to(x, b) for x in full]
 
 
-def space(model, t):
+def space(model, t, expanded=False):
     if model in NEURAL:
-        p = dict(width=t.suggest_categorical('width', [16, 32, 64]),
+        widths = [16, 32, 64, 128] if expanded else [16, 32, 64]
+        epochs = [10, 20, 30, 60] if expanded else [10, 20, 30]
+        p = dict(width=t.suggest_categorical('width', widths),
                  lr=t.suggest_float('lr', 1e-3, 1e-2, log=True),
-                 epochs=t.suggest_categorical('epochs', [10, 20, 30]),
+                 epochs=t.suggest_categorical('epochs', epochs),
                  wd=t.suggest_categorical('wd', [1e-4, 1e-2]),
                  dropout=t.suggest_categorical('dropout', [0.0, 0.1, 0.2]))
         if model != 'RFM-NN':
@@ -81,14 +83,14 @@ def predict(model, d, arr, v, seed, params):
     return np.maximum(0, reg.predict(X[b]))
 
 
-def tuned(site, model, d, arr, out):
+def tuned(site, model, d, arr, out, expanded=False):
     cfg = out / f'{model}.json'
     if cfg.exists():
         return json.loads(cfg.read_text())
     yv = d.y[d.k == 2].to_numpy(float)
 
     def objective(t):
-        p = space(model, t)
+        p = space(model, t, expanded)
         mae = np.mean(np.abs(predict(model, d, arr, 2, 17, p) - yv))
         print(site, model, t.number, round(mae, 3), p, flush=True)
         return mae
@@ -96,12 +98,15 @@ def tuned(site, model, d, arr, out):
     study = optuna.create_study(study_name=model, storage=f'sqlite:///{(out / "optuna.db").as_posix()}',
                                 load_if_exists=True,
                                 sampler=optuna.samplers.TPESampler(seed=23, n_startup_trials=6))
+    if expanded and not study.trials:
+        # Test the joint upper boundary within the same 20-trial budget.
+        study.enqueue_trial({'width': 128, 'epochs': 60})
     done = sum(t.state == optuna.trial.TrialState.COMPLETE for t in study.trials)
     if done < TRIALS:
         study.optimize(objective, n_trials=TRIALS - done)
     study.trials_dataframe().query("state == 'COMPLETE'").to_csv(out / f'{model}_trials.csv', index=False)
     best = study.best_trial
-    params = space(model, optuna.trial.FixedTrial(best.params))
+    params = space(model, optuna.trial.FixedTrial(best.params), expanded)
     cfg.write_text(json.dumps(dict(params=params, val_mae=best.value)))
     return dict(params=params, val_mae=best.value)
 
@@ -159,8 +164,10 @@ def student(d, arr, seed):
     return fit_student(seed, Z[a], d.y[a].to_numpy(float), Z[b])
 
 
-def main(site, models):
-    out = ROOT / 'preds' / site
+def main(site, models, expanded=False):
+    if expanded and (models != ['HT'] or site not in ('UK', 'CJ')):
+        raise ValueError('Expected run.py UK|CJ HT --expanded')
+    out = ROOT / 'preds' / ('expanded' if expanded else '') / site
     out.mkdir(parents=True, exist_ok=True)
     d, arr = load(site)
     test = d[d.k >= 3][['id', 'date']].reset_index(drop=True)
@@ -175,7 +182,7 @@ def main(site, models):
         elif model == 'BG/NBD+GG':
             res = test.merge(bgnbd(site, d), on=['id', 'date'], how='left', validate='one_to_one')
         else:
-            cfg = None if model == 'HT-orig' else tuned(site, model, d, arr, out)
+            cfg = None if model == 'HT-orig' else tuned(site, model, d, arr, out, expanded)
             parts = out / '_parts'
             parts.mkdir(exist_ok=True)
             cols = {}
@@ -198,4 +205,5 @@ if __name__ == '__main__':
     if os.environ.get('CLV_RUN') != '1' and 'PYTORCH_CUDA_ALLOC_CONF' not in os.environ:   # only via retry.sh
         sys.exit('set CLV_RUN=1 (use retry.sh)')
     site = sys.argv[1]
-    main(site, sys.argv[2:] or ALL)
+    expanded = '--expanded' in sys.argv[2:]
+    main(site, [m for m in sys.argv[2:] if m != '--expanded'] or ALL, expanded)

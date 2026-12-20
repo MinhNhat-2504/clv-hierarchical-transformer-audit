@@ -48,6 +48,20 @@ py -3.11 -W ignore evaluate.py UK CJ
 - Always launch `run.py` via `retry.sh`. The runner skips completed forecasts. Keep `preds/<site>/_parts/` and `preds/<site>/optuna.db` for recovery.
 - Run `evaluate.py UK CJ` together because each call replaces the aggregate scoring files. It verifies customer and date keys and writes `metrics.csv`, `seeds.csv`, `groups.csv` and `tests.csv` in `results/`.
 
+## HT sensitivity analysis
+
+Run the following after the primary benchmark. The expanded search uses separate studies, configurations and seed checkpoints in `preds/expanded/{UK,CJ}/`. The default benchmark commands still use the original search space.
+
+```bash
+./retry.sh logs/expanded_UK.log py -3.11 -W ignore run.py UK HT --expanded
+./retry.sh logs/expanded_CJ.log py -3.11 -W ignore run.py CJ HT --expanded
+py -3.11 -W ignore sensitivity.py
+```
+
+Each separate 20-trial search adds width 128 and 60 epochs to the original choices. The first trial tests both new limits together within the budget. Other hyperparameters follow the original sampling rules. Validation MAE selects the configuration before refitting with the same five seeds. This post hoc check reuses the original test periods.
+
+`sensitivity.py` checks trial counts, selected configurations, forecast keys and checkpoint averages. It writes four aggregate files under `results/` with the prefix `sensitivity_`. The trials file includes both searches, with one selected row per model and retailer. The remaining files contain HT-ext metrics, seed scores and paired comparisons against HT, RFM-NN and LSTM. These three MAE tests form a separate Holm family within each retailer. The original result files remain unchanged.
+
 ## Separate audit
 
 The included `results/audit.csv` and `results/audit_rank.csv` document the original split, alternative splits and prediction dispersion. To regenerate them, request the original processed inputs. The original student code and report are excluded. Under `../Customer_Lifetime_Value_Prediction/data/` the audit expects `processed/clean_data.csv`, `processed/clv_dataset.csv` and `sequence/customer_sequences.pkl`. Only load a pickle from a trusted source.
@@ -59,7 +73,7 @@ py -3.11 audit.py
 
 ## Manuscript
 
-`paper.py` combines `official.docx` with the text and references in `text/`. The functions in `tables.py` use the two cohort CSVs for Table 1 and the aggregate results for Tables 2–5 and Figure 1. The commands below write `paper.docx` and `paper.pdf`.
+`paper.py` combines `official.docx` with the text and references in `text/`. The functions in `tables.py` draw the study design (Figure 1), use the two cohort CSVs for Table 1 and read the aggregate results for Tables 2–5 and Figure 2. The commands below write `paper.docx` and `paper.pdf`.
 
 ```bash
 py -3.11 paper.py

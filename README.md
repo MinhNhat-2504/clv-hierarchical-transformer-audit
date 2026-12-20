@@ -20,6 +20,9 @@ py -3.11 data.py
 ./retry.sh logs/run_UK2.log py -3.11 -W ignore run.py UK
 ./retry.sh logs/run_CJ.log py -3.11 -W ignore run.py CJ
 py -3.11 -W ignore evaluate.py UK CJ
+./retry.sh logs/expanded_UK.log py -3.11 -W ignore run.py UK HT --expanded
+./retry.sh logs/expanded_CJ.log py -3.11 -W ignore run.py CJ HT --expanded
+py -3.11 -W ignore sensitivity.py
 py -3.11 paper.py
 py -3.11 export_pdf.py
 ```
