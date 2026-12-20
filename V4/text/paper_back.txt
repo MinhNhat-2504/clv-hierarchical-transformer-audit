@@ -1,0 +1,15 @@
+#Declarations
+##Author Contributions
+Conceptualization: L.N.T.M.; Methodology: K.X.P. and N.T.N.M.; Software: N.T.N.M.; Validation: K.X.P. and L.N.T.M.; Formal Analysis: N.T.N.M. and K.X.P.; Investigation: N.T.N.M.; Data Curation: N.T.N.M.; Writing Original Draft Preparation: N.T.N.M.; Writing Review and Editing: K.X.P. and L.N.T.M.; Visualization: N.T.N.M.; Supervision: L.N.T.M. All authors have read and agreed to the published version of the manuscript.
+##Data Availability Statement
+Online Retail II is available from the UCI Machine Learning Repository [@uci]. Complete Journey is distributed under a CC0 license in the completejourney package [@cj]. The analysis code, cohort definitions and aggregated results are available from the corresponding author on request.
+##Funding
+The authors received no financial support for the research, authorship, and/or publication of this article.
+##Institutional Review Board Statement
+Not applicable. The study uses public, anonymized transaction records.
+##Informed Consent Statement
+Not applicable.
+##Declaration of Competing Interest
+The authors declare that they have no known competing financial interests or personal relationships that could have appeared to influence the work reported in this paper.
+##Use of Generative AI
+Generative AI tools assisted with drafting analysis code and editing the language of the manuscript. The authors reviewed and verified all code, results, citations and text, and take full responsibility for the content of this article.
