@@ -1,0 +1,10 @@
+/*
+!/.gitignore
+!/README.md
+!/V4/
+/V4/cohorts/
+/V4/preds/
+/V4/logs/
+/V4/HANDOFF.md
+__pycache__/
+~$*

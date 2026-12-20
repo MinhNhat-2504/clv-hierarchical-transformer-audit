@@ -1,0 +1,27 @@
+# Does a hierarchical Transformer outperform RFM and BG/NBD for customer revenue forecasting? An audit under temporal evaluation
+
+Read the [paper](V4/paper.pdf) or [Word manuscript](V4/paper.docx). The [V4 directory](V4/README.md) contains the Python analysis, manuscript sources in `text/` and aggregate results in `results/`. The manuscript can be rebuilt from those results and locally prepared cohorts without fitting models.
+
+## Public inputs
+
+Create the following paths relative to the repository root.
+
+- **UK** — Download [Online Retail II from UCI](https://archive.ics.uci.edu/dataset/502/online+retail+ii). Extract `online_retail_II.xlsx`, concatenate both worksheets in workbook order with a single header and save as `Customer_Lifetime_Value_Prediction/data/raw/online_retail_II.csv`. Preserve the column names and use ISO timestamps.
+- **CJ** — Save the [full transactions file](https://raw.githubusercontent.com/bradleyboehmke/completejourney/master/data/transactions.rds) from [completejourney](https://bradleyboehmke.github.io/completejourney/reference/get_transactions.html) as `V2/transactions.rds`.
+
+## Reproduction
+
+Follow the [environment and audit instructions](V4/README.md). To reproduce the temporal benchmark and paper from the root in Git Bash, run
+
+```bash
+cd V4
+mkdir -p logs
+py -3.11 data.py
+./retry.sh logs/run_UK2.log py -3.11 -W ignore run.py UK
+./retry.sh logs/run_CJ.log py -3.11 -W ignore run.py CJ
+py -3.11 -W ignore evaluate.py UK CJ
+py -3.11 paper.py
+py -3.11 export_pdf.py
+```
+
+The separate audit scripts, including `audit.py`, require processed files from the original pipeline, available only on request. The original student code and report are excluded from this repository. The public benchmark uses neither. The supplied audit results are sufficient for the paper build.

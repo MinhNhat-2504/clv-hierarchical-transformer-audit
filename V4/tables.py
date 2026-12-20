@@ -85,7 +85,7 @@ def table_tests(table, figure, add):
                     f'{num(r.dGini, 3, True)} [{num(r.glow, 3)}, {num(r.ghigh, 3)}]']
         rows.append(row)
     table('Table 4. HT minus each reference: paired differences with customer-cluster bootstrap intervals', rows,
-          [2.0, 3.1, 1.2, 2.9, 3.1, 1.2, 2.9], size=9,
+          [1.95, 3.74, 1.1, 3.5, 3.35, 1.1, 3.36], size=8.5,
           note='Negative ΔMAE and positive ΔGini favor HT. Holm-adjusted p-values come from 5,000 sign flips of customer-level error sums within each dataset.')
 
 
