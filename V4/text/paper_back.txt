@@ -2,7 +2,7 @@
 ##Author Contributions
 Conceptualization: N.T.N.M.; Methodology: N.T.N.M.; Software: N.T.N.M.; Validation: N.T.N.M.; Formal Analysis: N.T.N.M.; Investigation: N.T.N.M.; Data Curation: N.T.N.M.; Writing Original Draft Preparation: N.T.N.M.; Writing Review and Editing: N.T.N.M., K.X.P. and L.N.T.M.; Visualization: N.T.N.M.; Supervision: L.N.T.M. All authors have read and agreed to the published version of the manuscript.
 ##Data Availability Statement
-Online Retail II is available from the UCI Machine Learning Repository [@uci]. Complete Journey is distributed under a CC0 license in the completejourney package [@cj]. The analysis code, cohort definitions and aggregated results are available from the corresponding author on request.
+Online Retail II is available from the UCI Machine Learning Repository [@uci]. Complete Journey is distributed under a CC0 license in the completejourney package [@cj]. The analysis code, cohort definitions, aggregated results and manuscript build scripts are publicly available at https://github.com/MinhNhat-2504/clv-hierarchical-transformer-audit.
 ##Funding
 The authors received no financial support for the research, authorship, and/or publication of this article.
 ##Institutional Review Board Statement
