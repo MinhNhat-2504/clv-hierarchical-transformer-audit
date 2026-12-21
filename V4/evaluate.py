@@ -81,7 +81,7 @@ def holm(p):
     return adj
 
 
-def tests(site, d, target='HT'):
+def tests(site, d, target='HT', references=None):
     """Paired HT-minus-reference differences, customer-cluster bootstrap and sign-flip permutation."""
     codes, inv = np.unique(d.id.to_numpy(), return_inverse=True)
     n = len(codes)
@@ -91,7 +91,9 @@ def tests(site, d, target='HT'):
     S = rng.choice([-1.0, 1.0], size=(B, n))
     dates = [np.where(d.date.to_numpy() == t)[0] for t in sorted(d.date.unique())]
     rows = []
-    for ref in [m for m in MODELS if m in d and m != target]:
+    if references is None:
+        references = [m for m in MODELS if m in d and m != target]
+    for ref in references:
         e = np.abs(y - d[target].to_numpy()) - np.abs(y - d[ref].to_numpy())
         s = np.bincount(inv, weights=e, minlength=n)
         delta = s.sum() / len(y)

@@ -35,11 +35,11 @@ class SeqNet(nn.Module):
     """mode: 'RFM' (MLP on RFM), 'HT' (line-level + invoice-level Transformer, gated with RFM),
     'HT-seq' (HT without the RFM branch), 'LSTM' (invoice-level LSTM gated with RFM)."""
 
-    def __init__(self, mode, center, width=32, layers=1, heads=2, dropout=0.1):
+    def __init__(self, mode, center, width=32, layers=1, heads=2, dropout=0.1, rfm_dim=3):
         super().__init__()
         w = width
         self.mode = mode
-        self.rfm = nn.Sequential(nn.Linear(3, w), nn.SiLU(), nn.Linear(w, w))
+        self.rfm = nn.Sequential(nn.Linear(rfm_dim, w), nn.SiLU(), nn.Linear(w, w))
         if mode != 'RFM':
             self.emb = nn.Embedding(4097, 8, padding_idx=0)
             self.line = nn.Sequential(nn.Linear(10, w), nn.SiLU(), nn.Linear(w, w))
@@ -133,11 +133,11 @@ def fit_student(seed, xtr, ytr, xte, epochs=100, batch=32, lr=1e-3):
 
 
 def fit_neural(mode, seed, train, test, y, width=32, layers=1, heads=2, dropout=0.1,
-               lr=0.003, epochs=20, wd=0.01, batch=256):
+               lr=0.003, epochs=20, wd=0.01, batch=256, rfm_dim=3):
     torch.manual_seed(seed)
     yt = torch.tensor(y, dtype=torch.float32, device=DEV)
     center = yt[yt > 0].log().mean().item()
-    net = SeqNet('RFM' if mode == 'RFM-NN' else mode, center, width, layers, heads, dropout).to(DEV)
+    net = SeqNet('RFM' if mode == 'RFM-NN' else mode, center, width, layers, heads, dropout, rfm_dim).to(DEV)
     opt = torch.optim.AdamW(net.parameters(), lr=lr, weight_decay=wd)
     g = torch.Generator(device='cpu').manual_seed(seed)
     for _ in range(epochs):

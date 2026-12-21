@@ -114,6 +114,25 @@ def table_groups(table, figure, add):
           [1.0, 1.5, 1.6, 1.4] + [1.65] * len(cols), size=8.5)
 
 
+def table_robust(table, figure, add):
+    metrics = pd.concat([pd.read_csv(RES / f'{name}_metrics.csv')
+                         for name in ('rfmplus', 'bgfull')]).set_index(['site', 'model'], verify_integrity=True)
+    tests = pd.concat([pd.read_csv(RES / f'{name}_tests.csv')
+                       for name in ('rfmplus', 'bgfull')])
+    tests = tests[tests.target == 'HT'].set_index(['site', 'reference'], verify_integrity=True)
+    rows = [['Model', 'UK MAE', 'UK MAE difference, HT minus model [95% interval]', 'p',
+             'CJ MAE', 'CJ MAE difference, HT minus model [95% interval]', 'p']]
+    for model in ['RF+', 'LightGBM+', 'XGBoost+', 'RFM-NN+', 'HT+', 'BG/NBD-full']:
+        row = [model]
+        for site, _, _ in SITES:
+            r = tests.loc[site, model]
+            row += [num(metrics.loc[(site, model), 'MAE']),
+                    f'{num(r.dMAE, sign=True)} [{num(r.low)}, {num(r.high)}]', pval(r.p_holm)]
+        rows.append(row)
+    table('Table 6. Mean Absolute Errors and Paired Differences for the Robustness Checks', rows,
+          [2.3, 1.65, 4.55, 1.05, 1.65, 4.25, 1.05], size=8.5)
+
+
 def figure_design(table, figure, add):
     import matplotlib
     matplotlib.use('Agg')
