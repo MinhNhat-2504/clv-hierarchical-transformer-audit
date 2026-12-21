@@ -31,9 +31,10 @@ AUTHORS = [('Kien Xuan Pham', '1'), ('Nhat Trinh Ngoc Minh', '2'), ('Linh Nguyen
 AFFIL = {'1': 'Faculty of Management Information Systems, Ho Chi Minh University of Banking, Ho Chi Minh City, Vietnam',
          '2': 'Faculty of Information Technology, Van Lang School of Technology, Van Lang University, Ho Chi Minh City, Vietnam'}
 CORRESP = 'Linh Nguyen Thi My'
-EMAILS = ['[email of Kien Xuan Pham]', '[email of Nhat Trinh Ngoc Minh]', 'linh.ntm@vlu.edu.vn (Corresponding author)']
+EMAILS = ['kienpx@hub.edu.vn', 'nhat.2474802010280@vanlanguni.vn', 'linh.ntm@vlu.edu.vn (Corresponding author)']
 KEYWORDS = 'customer lifetime value; hierarchical Transformer; BG/NBD; temporal evaluation; data leakage; retail analytics'
 TEXT_WIDTH = 16.5  # cm, Letter with 1-inch margins
+BLIND = '--blind' in sys.argv   # anonymized copy for double-blind review
 
 d = Document(str(ROOT / 'jliss_template.docx'))
 body = d._element.body
@@ -97,6 +98,8 @@ def front(abstract):
         if r.find('.//' + qn('w:pict')) is None:
             title_box.remove(r)
     run(p, TITLE)
+    if BLIND:
+        return abstract_block(abstract)
     p = paragraph(1)
     for k, (name, aff) in enumerate(AUTHORS):
         run(p, (', ' if k else '') + name + ' ')
@@ -106,6 +109,10 @@ def front(abstract):
         run(p, key, sup=True)
         run(p, ' ' + text)
     run(paragraph(4), ', '.join(EMAILS))
+    abstract_block(abstract)
+
+
+def abstract_block(abstract):
     p = paragraph(5)
     run(p, 'Abstract.', style='abstract head Char')
     run(p, ' ' + abstract)
@@ -296,6 +303,10 @@ def build():
     unused = set(refs) - used
     assert not unused, unused
     raw = cite(raw, refs)
+    if BLIND:
+        raw = raw.replace('https://github.com/MinhNhat-2504/clv-hierarchical-transformer-audit',
+                          '[repository link removed for blind review]')
+        raw = re.sub(r'^Author contributions: .*$', 'Author contributions: [removed for blind review]', raw, flags=re.M)
     assert '[@' not in raw
     front((ROOT / 'text' / 'abstract.txt').read_text(encoding='utf-8-sig').strip())
     first = True
@@ -332,7 +343,12 @@ def build():
     run(p, 'References')
     for key in sorted(refs, key=lambda k: refs[k][1].lower()):
         reference(refs[key][1])
-    d.save(str(ROOT / 'paper.docx'))
+    if BLIND:
+        d.core_properties.author = ''
+        (ROOT / 'submission').mkdir(exist_ok=True)
+        d.save(str(ROOT / 'submission' / 'paper_blind.docx'))
+    else:
+        d.save(str(ROOT / 'paper.docx'))
 
 
 if __name__ == '__main__':

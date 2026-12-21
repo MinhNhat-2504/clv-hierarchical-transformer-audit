@@ -16,6 +16,7 @@ MINUS = '−'
 
 
 def num(x, k=2, sign=False):
+    x = 0.0 if round(x, k) == 0 else x      # no negative zero
     s = f'{x:+,.{k}f}' if sign else f'{x:,.{k}f}'
     return s.replace('-', MINUS)
 
@@ -63,24 +64,28 @@ def table_main(table, figure, add):
     m = pd.concat([pd.read_csv(RES / f'{prefix}metrics.csv') for prefix in ('', 'sensitivity_')])
     s = pd.concat([pd.read_csv(RES / f'{prefix}seeds.csv') for prefix in ('', 'sensitivity_')])
     sd = s.groupby(['site', 'model']).MAE.std()
-    rows = [['Data', 'Model', 'MAE', 'Seed SD', 'RMSE', 'R²', 'Gini (×100)', 'Spearman', 'Lift', 'Sales ratio']]
+    rows = [['Data', 'Model', 'MAE', 'SD across seeds', 'RMSE', 'R²', 'Gini (×100)', 'Spearman', 'Top-decile lift',
+             'Top-decile precision', 'Sales ratio']]
     for site, label, cur in SITES:
         x = m[m.site == site].set_index('model')
+        c = pd.read_csv(ROOT / 'cohorts' / f'{site}.csv')
+        y = c[c.k >= 3].y
+        x.loc['Zero', 'R2'] = 1 - (y ** 2).sum() / ((y - y.mean()) ** 2).sum()
         for k, mod in enumerate(ORDER + ['HT-ext', 'Zero']):
             if mod not in x.index:
                 continue
             r = x.loc[mod]
             dash = lambda v, f=1: '–' if pd.isna(v) else num(v * f)
             rows.append([site if k == 0 else '', mod, num(r.MAE), dash(sd.get((site, mod), np.nan)), num(r.RMSE),
-                         dash(r.R2), dash(r.Gini, 100), dash(r.Spearman), dash(r.Lift), num(r.Ratio)])
-    table('Table 3. Out-of-Time Accuracy on the Five Test Origins', rows, [1.2, 2.0, 1.5, 1.3, 1.8, 1.2, 1.5, 1.8, 1.1, 1.5],
-          size=9)
+                         dash(r.R2), dash(r.Gini, 100), dash(r.Spearman), dash(r.Lift), dash(r.Precision), num(r.Ratio)])
+    table('Table 3. Out-of-Time Accuracy on the Five Test Origins', rows, [1.2, 2.0, 1.5, 1.4, 1.8, 1.2, 1.4, 1.6, 1.4, 1.6, 1.3],
+          size=8.5)
 
 
 def table_tests(table, figure, add):
     t = pd.read_csv(RES / 'tests.csv')
-    rows = [['Reference', 'UK MAE difference [95% CI]', 'p', 'UK Gini difference ×100 [95% CI]',
-             'CJ MAE difference [95% CI]', 'p', 'CJ Gini difference ×100 [95% CI]']]
+    rows = [['Reference', 'UK MAE difference [95% interval]', 'p', 'UK Gini difference ×100 [95% interval]',
+             'CJ MAE difference [95% interval]', 'p', 'CJ Gini difference ×100 [95% interval]']]
     for ref in [m for m in ORDER if m != 'HT']:
         row = [ref]
         for site, _, _ in SITES:
@@ -98,15 +103,15 @@ def table_tests(table, figure, add):
 
 def table_groups(table, figure, add):
     g = pd.read_csv(RES / 'groups.csv')
-    cols = ['History', 'BG/NBD+GG', 'RF', 'RFM-NN', 'HT-seq', 'HT']
+    cols = ['History', 'BG/NBD+GG', 'RF', 'RFM-NN', 'LSTM', 'HT-orig', 'HT-seq', 'HT']
     rows = [['Data', 'Invoices in window', 'Share of forecasts', 'Zero revenue'] + cols]
     for site, _, _ in SITES:
         for k, (_, r) in enumerate(g[g.site == site].iterrows()):
             best = min(r[c] for c in cols)
-            rows.append([site if k == 0 else '', r.group, f'{r.share:.1%}', f'{r.zero:.1%}'] +
+            rows.append([site if k == 0 else '', str(r.group).replace('-', '–'), f'{r.share:.1%}', f'{r.zero:.1%}'] +
                         [('**' if r[c] == best else '') + num(r[c]) for c in cols])
     table('Table 5. Mean Absolute Error by Number of Invoices in the Observation Window', rows,
-          [1.0, 1.6, 1.6, 1.5] + [1.7] * len(cols), size=9)
+          [1.0, 1.5, 1.6, 1.4] + [1.65] * len(cols), size=8.5)
 
 
 def figure_design(table, figure, add):
