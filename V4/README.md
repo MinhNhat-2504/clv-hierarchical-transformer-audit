@@ -64,7 +64,7 @@ Each separate 20-trial search adds width 128 and 60 epochs to the original choic
 
 ## Separate audit
 
-The included `results/audit.csv` and `results/audit_rank.csv` document the original split, alternative splits and prediction dispersion. To regenerate them, request the original processed inputs. The original student code and report are excluded. Under `../Customer_Lifetime_Value_Prediction/data/` the audit expects `processed/clean_data.csv`, `processed/clv_dataset.csv` and `sequence/customer_sequences.pkl`. Only load a pickle from a trusted source.
+The included `results/audit.csv` and `results/audit_rank.csv` document the original split, alternative splits and prediction dispersion. To regenerate them, request the original processed inputs. The original prototype code and report are excluded. Under `../Customer_Lifetime_Value_Prediction/data/` the audit expects `processed/clean_data.csv`, `processed/clv_dataset.csv` and `sequence/customer_sequences.pkl`. Only load a pickle from a trusted source.
 
 ```bash
 py -3.11 audit.py

@@ -27,4 +27,4 @@ py -3.11 paper.py
 py -3.11 export_pdf.py
 ```
 
-The separate audit scripts, including `audit.py`, require processed files from the original pipeline, available only on request. The original student code and report are excluded from this repository. The public benchmark uses neither. The supplied audit results are sufficient for the paper build.
+The separate audit scripts, including `audit.py`, require processed files from the original pipeline, available only on request. The original prototype code and report are excluded from this repository. The public benchmark uses neither. The supplied audit results are sufficient for the paper build.
