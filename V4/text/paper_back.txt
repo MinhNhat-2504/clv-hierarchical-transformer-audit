@@ -1,15 +1,8 @@
-#Declarations
-##Author Contributions
-Conceptualization: N.T.N.M.; Methodology: N.T.N.M.; Software: N.T.N.M.; Validation: N.T.N.M.; Formal Analysis: N.T.N.M.; Investigation: N.T.N.M.; Data Curation: N.T.N.M.; Writing Original Draft Preparation: N.T.N.M.; Writing Review and Editing: N.T.N.M., K.X.P. and L.N.T.M.; Visualization: N.T.N.M.; Supervision: L.N.T.M. All authors have read and agreed to the published version of the manuscript.
-##Data Availability Statement
-Online Retail II is available from the UCI Machine Learning Repository [@uci]. Complete Journey is distributed under a CC0 license in the completejourney package [@cj]. The analysis code, cohort definitions, aggregated results and manuscript build scripts are publicly available at https://github.com/MinhNhat-2504/clv-hierarchical-transformer-audit.
-##Funding
-The authors received no financial support for the research, authorship, and/or publication of this article.
-##Institutional Review Board Statement
-Not applicable. The study uses public, anonymized transaction records.
-##Informed Consent Statement
-Not applicable.
-##Declaration of Competing Interest
-The authors declare that they have no known competing financial interests or personal relationships that could have appeared to influence the work reported in this paper.
-##Use of Generative AI
-Generative AI tools assisted with drafting analysis code and editing the language of the manuscript. The authors reviewed and verified all code, results, citations and text, and take full responsibility for the content of this article.
+#*Declarations
+Funding: The authors received no financial support for the research, authorship and/or publication of this article.
+Conflict of interest: The authors declare no conflict of interest.
+Data availability: Online Retail II is available from the UCI Machine Learning Repository [@uci]. Complete Journey is distributed under a CC0 license in the completejourney package [@cj]. The analysis code, cohort definitions, aggregated results and manuscript build scripts are publicly available at https://github.com/MinhNhat-2504/clv-hierarchical-transformer-audit.
+Ethics: Not applicable. The study uses public, anonymized transaction records.
+Author contributions: Nhat Trinh Ngoc Minh contributed to the conceptualization, methodology, software, validation, formal analysis, investigation, data curation, visualization and preparation of the original draft. Kien Xuan Pham and Linh Nguyen Thi My contributed to manuscript review and editing, and Linh Nguyen Thi My supervised the work and serves as the corresponding author. All authors have read and approved the submitted manuscript.
+#*Declaration of Generative AI Use
+Generative AI tools assisted with drafting analysis code and editing the language of the manuscript. The authors critically reviewed and validated all AI-assisted outputs, including code, results, citations and text, made necessary revisions, and take full responsibility for the accuracy, originality and integrity of this article.

@@ -73,7 +73,7 @@ py -3.11 audit.py
 
 ## Manuscript
 
-`paper.py` combines `official.docx` with the text and references in `text/`. The functions in `tables.py` draw the study design (Figure 1), use the two cohort CSVs for Table 1 and read the aggregate results for Tables 2–5 and Figure 2. The commands below write `paper.docx` and `paper.pdf`.
+`paper.py` combines the Journal of Logistics, Informatics and Service Science template (`jliss_template.docx`) with the text and references in `text/`. The functions in `tables.py` draw the study design (Figure 1), use the two cohort CSVs for Table 1 and read the aggregate results for Tables 2–5 and Figure 2. The commands below write `paper.docx` and `paper.pdf`.
 
 ```bash
 py -3.11 paper.py

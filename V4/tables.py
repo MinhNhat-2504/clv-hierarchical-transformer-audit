@@ -1,4 +1,9 @@
-"""Tables and figures for paper.py, generated from results/*.csv and cohorts/*.csv."""
+"""Tables and figures for paper.py, generated from results/*.csv and cohorts/*.csv.
+
+JLISS style: title-case captions, no table notes, two decimals for statistics,
+three-decimal p-values without a leading zero, bold instead of symbols.
+A cell value starting with '**' is set in bold.
+"""
 from pathlib import Path
 import numpy as np
 import pandas as pd
@@ -15,9 +20,13 @@ def num(x, k=2, sign=False):
     return s.replace('-', MINUS)
 
 
+def pval(p):
+    return f'{p:.3f}'.lstrip('0') if p < 1 else '1.000'
+
+
 def table_cohorts(table, figure, add):
     rows = [['Dataset', 'L / h (days)', 'Development origins', 'Test origins', 'Customers per test origin',
-             'Test forecasts', 'Zero revenue', 'One invoice']]
+             'Test forecasts', 'Zero revenue', 'Single-invoice histories']]
     for site, label, _ in SITES:
         d = pd.read_csv(ROOT / 'cohorts' / f'{site}.csv')
         t = d[d.k >= 3]
@@ -27,79 +36,77 @@ def table_cohorts(table, figure, add):
         h = {'UK': '180 / 90', 'CJ': '90 / 45'}[site]
         rows.append([label, h, f'{dev[0]} to {dev[-1]}', f'{test[0]} to {test[-1]}', f'{n.min():,}–{n.max():,}',
                      f'{len(t):,}', f'{(t.y == 0).mean():.1%}', f'{(t.invoices == 1).mean():.1%}'])
-    table('Table 1. Rolling-origin cohorts', rows, [3.2, 1.6, 3.2, 3.2, 2.2, 1.6, 1.5, 1.5], size=9,
-          note='Each test period contains five origins spaced h/2 days apart. "One invoice" is the share of test forecasts whose observation window holds a single invoice.')
+    table('Table 1. Rolling-Origin Cohorts', rows, [2.7, 1.4, 2.8, 2.8, 2.0, 2.0, 1.8, 2.0], size=8.5)
 
 
 def table_audit(table, figure, add):
     a = pd.read_csv(RES / 'audit.csv')
     o = a[a.split == 42].set_index('model')
-    agg = a.groupby('model').agg(MAE=('MAE', 'mean'), MAEsd=('MAE', 'std'), R2=('R2', 'mean'), R2sd=('R2', 'std'),
+    agg = a.groupby('model').agg(MAE=('MAE', 'mean'), MAEsd=('MAE', 'std'), R2=('R2', 'mean'),
                                  R2min=('R2', 'min'), R2max=('R2', 'max'), n=('split', 'size'))
-    names = {'RF': 'Random forest (RFM)', 'XGBoost': 'XGBoost (RFM)', 'History': 'Spending rate', 'Zero': 'Zero forecast',
-             'A0': 'HT A0: original input', 'A1': 'HT A1: pre-cutoff lines', 'A2': 'HT A2: last 20 lines',
-             'A3': 'HT A3: A2 + train-only scaler'}
-    reported = {'RF': ('1,101.94', '0.287'), 'XGBoost': ('1,413.92', MINUS + '2.004'), 'A0': ('1,303.57', MINUS + '0.013')}
-    rows = [['Model', 'Reported MAE', 'Reported R²', 'MAE (split 42)', 'R² (split 42)', 'MAE, mean (SD)', 'R², mean [min, max]', 'Splits']]
+    names = {'RF': 'Random forest (RFM)', 'XGBoost': 'XGBoost (RFM)', 'History': 'Spending rate (History)',
+             'Zero': 'Zero forecast', 'A0': 'HT A0: original input', 'A1': 'HT A1: first 20 pre-cutoff lines',
+             'A2': 'HT A2: last 20 pre-cutoff lines', 'A3': 'HT A3: A2 with training-only scaler'}
+    reported = {'RF': (1101.94, 0.2874), 'XGBoost': (1413.92, -2.0043), 'A0': (1303.57, -0.0127)}
+    rows = [['Model', 'Reported MAE', 'Reported R²', 'MAE, split 42', 'R², split 42', 'MAE, mean (SD)',
+             'R², mean [min, max]', 'Splits']]
     for m, label in names.items():
         r, g = o.loc[m], agg.loc[m]
-        rep = reported.get(m, ('–', '–'))
-        rows.append([label, rep[0], rep[1], num(r.MAE), num(r.R2, 3), f'{num(g.MAE, 0)} ({num(g.MAEsd, 0)})',
-                     f'{num(g.R2, 3)} [{num(g.R2min, 2)}, {num(g.R2max, 2)}]', int(g.n)])
-    table('Table 2. Audit of the original single-cutoff pipeline (Online Retail II, revenue in £)', rows,
-          [3.4, 1.7, 1.7, 1.6, 1.6, 1.9, 3.0, 1.1], size=9,
-          note='Reported values are those of the original student report. Split 42 is the original random 80/20 customer split; the other splits use seeds 1 to 10. The HT variants keep the student architecture and training recipe.')
+        rep = reported.get(m)
+        rows.append([label, num(rep[0]) if rep else '–', num(rep[1]) if rep else '–', num(r.MAE), num(r.R2),
+                     f'{num(g.MAE)} ({num(g.MAEsd)})', f'{num(g.R2)} [{num(g.R2min)}, {num(g.R2max)}]', int(g.n)])
+    table('Table 2. Audit of the Original Single-Cutoff Pipeline (Online Retail II, Revenue in £)', rows,
+          [3.9, 1.6, 1.5, 1.6, 1.4, 2.5, 2.9, 1.1], size=8.5)
 
 
 def table_main(table, figure, add):
     m = pd.concat([pd.read_csv(RES / f'{prefix}metrics.csv') for prefix in ('', 'sensitivity_')])
     s = pd.concat([pd.read_csv(RES / f'{prefix}seeds.csv') for prefix in ('', 'sensitivity_')])
     sd = s.groupby(['site', 'model']).MAE.std()
-    rows = [['Data', 'Model', 'MAE', 'Seed SD', 'RMSE', 'R²', 'Gini', 'Spearman', 'Lift', 'Sales ratio']]
+    rows = [['Data', 'Model', 'MAE', 'Seed SD', 'RMSE', 'R²', 'Gini (×100)', 'Spearman', 'Lift', 'Sales ratio']]
     for site, label, cur in SITES:
         x = m[m.site == site].set_index('model')
         for k, mod in enumerate(ORDER + ['HT-ext', 'Zero']):
             if mod not in x.index:
                 continue
             r = x.loc[mod]
-            dash = lambda v, k=3: '–' if pd.isna(v) else num(v, k)
-            rows.append([site if k == 0 else '', mod, num(r.MAE), dash(sd.get((site, mod), np.nan), 2), num(r.RMSE, 1),
-                         dash(r.R2), dash(r.Gini), dash(r.Spearman), dash(r.Lift, 2), num(r.Ratio, 2)])
-    table('Table 3. Out-of-time accuracy on the five test origins', rows, [1.0, 2.2, 1.5, 1.3, 1.6, 1.2, 1.2, 1.5, 1.1, 1.5],
-          size=9, note='Errors are in £ (UK) or $ (CJ). Rank metrics average over origins. Seed SD measures variation in MAE across five fits. Sales ratio divides predicted by realized revenue. HT-ext is the post hoc search.')
+            dash = lambda v, f=1: '–' if pd.isna(v) else num(v * f)
+            rows.append([site if k == 0 else '', mod, num(r.MAE), dash(sd.get((site, mod), np.nan)), num(r.RMSE),
+                         dash(r.R2), dash(r.Gini, 100), dash(r.Spearman), dash(r.Lift), num(r.Ratio)])
+    table('Table 3. Out-of-Time Accuracy on the Five Test Origins', rows, [1.2, 2.0, 1.5, 1.3, 1.8, 1.2, 1.5, 1.8, 1.1, 1.5],
+          size=9)
 
 
 def table_tests(table, figure, add):
     t = pd.read_csv(RES / 'tests.csv')
-    rows = [['Reference', 'UK ΔMAE (95% CI)', 'Holm p', 'UK ΔGini (95% CI)', 'CJ ΔMAE (95% CI)', 'Holm p', 'CJ ΔGini (95% CI)']]
+    rows = [['Reference', 'UK MAE difference [95% CI]', 'p', 'UK Gini difference ×100 [95% CI]',
+             'CJ MAE difference [95% CI]', 'p', 'CJ Gini difference ×100 [95% CI]']]
     for ref in [m for m in ORDER if m != 'HT']:
-        row = [ref.replace('+GG', '\n+GG')]
+        row = [ref]
         for site, _, _ in SITES:
             r = t[(t.site == site) & (t.reference == ref)]
             if r.empty:
                 row += ['–'] * 3
                 continue
             r = r.iloc[0]
-            p = '<0.001' if r.p_holm < 0.001 else f'{r.p_holm:.3f}'
-            row += [f'{num(r.dMAE, 2, True)} [{num(r.low)}, {num(r.high)}]', p,
-                    f'{num(r.dGini, 3, True)} [{num(r.glow, 3)}, {num(r.ghigh, 3)}]']
+            row += [f'{num(r.dMAE, 2, True)} [{num(r.low)}, {num(r.high)}]', pval(r.p_holm),
+                    f'{num(100 * r.dGini, 2, True)} [{num(100 * r.glow)}, {num(100 * r.ghigh)}]']
         rows.append(row)
-    table('Table 4. HT minus each reference: paired differences with customer-cluster bootstrap intervals', rows,
-          [1.95, 3.74, 1.1, 3.5, 3.35, 1.1, 3.36], size=8.5,
-          note='Negative ΔMAE and positive ΔGini favor HT. Holm-adjusted p-values come from 5,000 sign flips of customer-level error sums within each dataset.')
+    table('Table 4. Paired Differences Between HT and Each Reference Model', rows,
+          [2.1, 3.8, 1.2, 3.4, 3.6, 1.2, 3.4], size=8)
 
 
 def table_groups(table, figure, add):
     g = pd.read_csv(RES / 'groups.csv')
     cols = ['History', 'BG/NBD+GG', 'RF', 'RFM-NN', 'HT-seq', 'HT']
-    rows = [['Data', 'Invoices in window', 'Share of forecasts', 'Zero revenue'] + [c.replace('+GG', '\n+GG') for c in cols]]
+    rows = [['Data', 'Invoices in window', 'Share of forecasts', 'Zero revenue'] + cols]
     for site, _, _ in SITES:
         for k, (_, r) in enumerate(g[g.site == site].iterrows()):
             best = min(r[c] for c in cols)
             rows.append([site if k == 0 else '', r.group, f'{r.share:.1%}', f'{r.zero:.1%}'] +
-                        [num(r[c]) + ('*' if r[c] == best else '') for c in cols])
-    table('Table 5. MAE by number of invoices in the observation window', rows, [1.0, 1.7, 1.6, 1.5] + [1.6] * len(cols), size=9,
-          note='An asterisk marks the lowest MAE in each row.')
+                        [('**' if r[c] == best else '') + num(r[c]) for c in cols])
+    table('Table 5. Mean Absolute Error by Number of Invoices in the Observation Window', rows,
+          [1.0, 1.6, 1.6, 1.5] + [1.7] * len(cols), size=9)
 
 
 def figure_design(table, figure, add):
@@ -112,7 +119,7 @@ def figure_design(table, figure, add):
         ('Audit the UK pipeline', 'Check transaction dates', 'Repeat customer splits'),
         ('Roll forecast origins', 'UK and CJ separately', 'Fit → validate → refit'),
         ('Forecast revenue', 'Compare ten models', 'Score at five origins'),
-        ('Test differences', 'Resample customers', 'Adjust MAE tests'),
+        ('Test differences', 'Resample customers', 'Adjust p-values (Holm)'),
     ]
     fig = plt.figure(figsize=(7.05, 0.96))
     ax = fig.add_axes([0, 0, 1, 1], xlim=(0, 4), ylim=(0, 1))
@@ -132,7 +139,7 @@ def figure_design(table, figure, add):
     out = RES / 'figure1.png'
     fig.savefig(out, dpi=400)
     plt.close(fig)
-    figure(out, 'Figure 1. Study design. The audit varies customer splits at a fixed UK cutoff. The benchmark moves the cutoff forward separately for each retailer.', width=17.8)
+    figure(out, 'Fig. 1: Study Design', width=16.4)
 
 
 def figure_seeds(table, figure, add):
@@ -163,4 +170,4 @@ def figure_seeds(table, figure, add):
     out = RES / 'figure2.png'
     fig.savefig(out, dpi=300)
     plt.close(fig)
-    figure(out, 'Figure 2. Test MAE in the primary benchmark. Blue points show the forecasts used for scoring, red points show individual fits, and the dashed line marks BG/NBD+GG.', width=16)
+    figure(out, 'Fig. 2: Test Mean Absolute Error of Seed-Averaged and Single-Seed Forecasts', width=15.5)
