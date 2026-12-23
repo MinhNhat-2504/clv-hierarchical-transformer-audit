@@ -69,8 +69,9 @@ class SeqNet(nn.Module):
     'HT-seq' (HT without the RFM branch), 'LSTM' (invoice-level LSTM gated with RFM),
     'HT-pool' (position-wise gated projections and the two original masked means)."""
 
-    def __init__(self, mode, center, width=32, layers=1, heads=2, dropout=0.1, rfm_dim=3):
+    def __init__(self, mode, center, width=32, layers=1, heads=2, dropout=0.1, rfm_dim=3, n_inv=16):
         super().__init__()
+        assert mode in ('RFM', 'HT', 'HT-seq', 'LSTM', 'HT-pool'), mode
         w = width
         self.mode = mode
         self.rfm = nn.Sequential(nn.Linear(rfm_dim, w), nn.SiLU(), nn.Linear(w, w))
@@ -79,7 +80,7 @@ class SeqNet(nn.Module):
             self.line = nn.Sequential(nn.Linear(10, w), nn.SiLU(), nn.Linear(w, w))
             self.inv = nn.Linear(2, w)
             self.time = nn.Linear(2, w, bias=False)
-            self.pos = nn.Parameter(torch.randn(16, w) * 0.05)
+            self.pos = nn.Parameter(torch.randn(n_inv, w) * 0.05)
             if mode.startswith('HT'):
                 mk = lambda: nn.TransformerEncoderLayer(w, heads, 2 * w, dropout, batch_first=True)
                 self.local = nn.TransformerEncoder(mk(), 1, enable_nested_tensor=False)
@@ -123,8 +124,8 @@ class SeqNet(nn.Module):
         return self.head(g * a + (1 - g) * b)
 
 
-class StudentHT(nn.Module):
-    """Architecture of the original student model: 20 line revenues -> 5 groups of 4,
+class PrototypeHT(nn.Module):
+    """Architecture of the original prototype: 20 line revenues -> 5 groups of 4,
     a 'local' and a 'global' Transformer encoder (2 layers each), MSE on log1p(CLV)."""
 
     def __init__(self):
@@ -142,11 +143,11 @@ class StudentHT(nn.Module):
         return self.fc(x.mean(1)).squeeze(-1)
 
 
-def fit_student(seed, xtr, ytr, xte, epochs=100, batch=32, lr=1e-3):
-    """Exact training recipe of the student script (AdamW, ReduceLROnPlateau, log1p target)."""
+def fit_prototype(seed, xtr, ytr, xte, epochs=100, batch=32, lr=1e-3):
+    """Exact training recipe of the prototype script (AdamW, ReduceLROnPlateau, log1p target)."""
     torch.manual_seed(seed)
     np.random.seed(seed)
-    net = StudentHT().to(DEV)
+    net = PrototypeHT().to(DEV)
     opt = torch.optim.AdamW(net.parameters(), lr=lr, weight_decay=1e-4)
     sch = torch.optim.lr_scheduler.ReduceLROnPlateau(opt, mode='min', factor=0.5, patience=5)
     X = torch.tensor(xtr, dtype=torch.float32, device=DEV)
@@ -171,11 +172,11 @@ def fit_student(seed, xtr, ytr, xte, epochs=100, batch=32, lr=1e-3):
 
 
 def fit_neural(mode, seed, train, test, y, width=32, layers=1, heads=2, dropout=0.1,
-               lr=0.003, epochs=20, wd=0.01, batch=256, rfm_dim=3):
+               lr=0.003, epochs=20, wd=0.01, batch=256, rfm_dim=3, n_inv=16, chunk=1024):
     torch.manual_seed(seed)
     yt = torch.tensor(y, dtype=torch.float32, device=DEV)
     center = yt[yt > 0].log().mean().item()
-    net = SeqNet('RFM' if mode == 'RFM-NN' else mode, center, width, layers, heads, dropout, rfm_dim).to(DEV)
+    net = SeqNet('RFM' if mode == 'RFM-NN' else mode, center, width, layers, heads, dropout, rfm_dim, n_inv).to(DEV)
     opt = torch.optim.AdamW(net.parameters(), lr=lr, weight_decay=wd)
     g = torch.Generator(device='cpu').manual_seed(seed)
     for _ in range(epochs):
@@ -189,8 +190,8 @@ def fit_neural(mode, seed, train, test, y, width=32, layers=1, heads=2, dropout=
     net.eval()
     out = []
     with torch.no_grad():
-        for i in range(0, len(test[0]), 1024):
-            out.append(ziln_mean(net(*(v[i:i + 1024] for v in test))))
+        for i in range(0, len(test[0]), chunk):
+            out.append(ziln_mean(net(*(v[i:i + chunk] for v in test))))
     p = torch.cat(out).cpu().numpy().astype(np.float64)
     assert np.isfinite(p).all()
     return p

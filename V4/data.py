@@ -43,7 +43,7 @@ def read(site):
     return a.sort_values(['id', 'ts', 'bill'], kind='stable').reset_index(drop=True)
 
 
-def cohort(a, t, h):
+def cohort(a, t, h, n_inv=N_INV, n_line=N_LINE):
     L = 2 * h
     hist = a[(a.day >= t - pd.Timedelta(days=L)) & (a.day < t)]
     y = a[(a.day >= t) & (a.day < t + pd.Timedelta(days=h))].groupby('id').v.sum()
@@ -62,26 +62,26 @@ def cohort(a, t, h):
     b = b.sort_values(['id', 'day'], kind='stable')
     b['age'] = (t - b.day.dt.normalize()).dt.days
     b['gap'] = b.groupby('id').day.diff().dt.days.fillna(0).clip(lower=0)
-    b = b.groupby('id').tail(N_INV).copy()
+    b = b.groupby('id').tail(n_inv).copy()
     b['slot'] = b.groupby('id').cumcount()
     # right-align: most recent invoice always in the last slot
-    b['slot'] = b.slot + N_INV - b.groupby('id').slot.transform('size')
+    b['slot'] = b.slot + n_inv - b.groupby('id').slot.transform('size')
     b['i'] = b.id.map(key).values
 
     items = hist.merge(b[['id', 'bill', 'i', 'slot']], on=['id', 'bill'], validate='many_to_one')
     items = items.sort_values('v', ascending=False, kind='stable')
     items['j'] = items.groupby(['i', 'slot']).cumcount()
-    items = items[items.j < N_LINE]
+    items = items[items.j < n_line]
 
-    inv = np.zeros((n, N_INV, 4), np.float32)
+    inv = np.zeros((n, n_inv, 4), np.float32)
     inv[b.i.values, b.slot.values] = np.log1p(b[['amount', 'count', 'age', 'gap']].values) / 4
-    prod = np.zeros((n, N_INV, N_LINE), np.int16)
-    num = np.zeros((n, N_INV, N_LINE, 2), np.float32)
+    prod = np.zeros((n, n_inv, n_line), np.int16)
+    num = np.zeros((n, n_inv, n_line, 2), np.float32)
     ix = (items.i.values, items.slot.values, items.j.values)
     prod[ix] = items.code.values
     num[ix] = np.log1p(items[['q', 'v']].values) / 4
 
-    # input of the original student HT: line revenues, the last 20 lines before t (0-padded)
+    # input of the original prototype HT: line revenues, the last 20 lines before t (0-padded)
     tail = hist.groupby('id').tail(N_TAIL)
     tail = tail.assign(i=tail.id.map(key).values)
     tail['j'] = tail.groupby('id').cumcount()

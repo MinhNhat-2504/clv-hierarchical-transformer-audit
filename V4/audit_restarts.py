@@ -10,7 +10,7 @@ import pandas as pd
 from scipy.stats import spearmanr, wilcoxon
 
 import audit
-from models import fit_student
+from models import fit_prototype
 
 ROOT = Path(__file__).resolve().parent
 PARTS = ROOT / 'logs' / 'audit_restarts'
@@ -57,7 +57,7 @@ def workers(shard):
         else:
             z = audit.scale(x[variant])
         print('start', i, job, flush=True)
-        p = fit_student(seed, z[tr], y[tr], z[te])
+        p = fit_prototype(seed, z[tr], y[tr], z[te])
         assert np.isfinite(p).all()
         stats = audit.scores(y[te], p)
         mean, sd = float(p.mean()), float(p.std())

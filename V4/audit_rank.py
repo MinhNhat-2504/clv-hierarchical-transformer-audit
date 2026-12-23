@@ -11,7 +11,7 @@ sys.path.insert(0, str(ROOT.parent / '.deps'))
 import audit
 from sklearn.model_selection import train_test_split
 from sklearn.ensemble import RandomForestRegressor
-from models import fit_student
+from models import fit_prototype
 import pickle
 
 clv = pd.read_csv(audit.SRC / 'data/processed/clv_dataset.csv')
@@ -30,9 +30,9 @@ res = {'RF': RandomForestRegressor(n_estimators=100, random_state=42).fit(F.iloc
        'History': clv.Monetary.values[te] * ratio}
 for name, Xa in X.items():
     Z = audit.scale(Xa)
-    res[name] = fit_student(42, Z[tr], y[tr], Z[te])
+    res[name] = fit_prototype(42, Z[tr], y[tr], Z[te])
 Z = audit.scale(X['A2'], mask)
-res['A3'] = fit_student(42, Z[tr], y[tr], Z[te])
+res['A3'] = fit_prototype(42, Z[tr], y[tr], Z[te])
 rows = []
 for name, p in res.items():
     rows.append(dict(model=name, mean=p.mean(), sd=p.std(), cv=p.std() / p.mean(), p10=np.percentile(p, 10),

@@ -1,5 +1,5 @@
 """Temporal benchmark. Usage: python run.py UK [models...]
-Tuning: Optuna (TPE, 20 trials, seed 17) fits on origins k<2 and scores MAE on k=2.
+Tuning: Optuna (TPE, 20 trials, training seed 17, sampler seed 23) fits on origins k<2 and scores MAE on k=2.
 Final: refit on k<3 with five seeds, predict every test origin k>=3.
 Predictions are written to preds/{site}/{model}.csv keyed by id and date."""
 import json
@@ -13,7 +13,7 @@ import torch
 ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT.parent / '.deps'))
 import optuna
-from models import DEV, fit_neural, fit_student, tree
+from models import DEV, fit_neural, fit_prototype, tree
 from data import read, SETTINGS
 
 optuna.logging.set_verbosity(optuna.logging.WARNING)
@@ -155,13 +155,13 @@ def bgnbd(site, d):
     return pd.concat(preds)
 
 
-def student(d, arr, seed):
+def prototype(d, arr, seed):
     a, b = split(d, 3)
     X = arr['lines'].astype(np.float64)
     flat = X[a].reshape(-1, 4)
     mu, sd = flat.mean(0), flat.std(0)             # scaler fitted on the training rows only
     Z = ((X.reshape(len(X), 5, 4) - mu) / sd).astype(np.float32)
-    return fit_student(seed, Z[a], d.y[a].to_numpy(float), Z[b])
+    return fit_prototype(seed, Z[a], d.y[a].to_numpy(float), Z[b])
 
 
 def main(site, models, expanded=False):
@@ -189,7 +189,7 @@ def main(site, models, expanded=False):
             for s in SEEDS:
                 part = parts / f'{model.replace("/", "_")}_{s}.npy'
                 if not part.exists():
-                    p = student(d, arr, s) if model == 'HT-orig' else predict(model, d, arr, 3, s, cfg['params'])
+                    p = prototype(d, arr, s) if model == 'HT-orig' else predict(model, d, arr, 3, s, cfg['params'])
                     np.save(part, p)
                 cols[str(s)] = np.load(part)
                 print(site, model, 'seed', s, round(np.mean(np.abs(cols[str(s)] - d.y[d.k >= 3].values)), 3), flush=True)

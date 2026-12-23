@@ -1,10 +1,10 @@
-"""Audit of the original student pipeline (single cutoff 2011-01-01, random 80/20 customer split).
+"""Audit of the original prototype pipeline (single cutoff 2011-01-01, random 80/20 customer split).
 
 A0  original HT: first 20 lines of the FULL ledger (includes post-cutoff lines), scaler fitted on all rows
 A1  first 20 lines restricted to pre-cutoff history
 A2  last 20 pre-cutoff lines (most recent behaviour)
 A3  A2 with the scaler fitted on training rows only
-RF / XGBoost exactly as in the student scripts. History = pre-cutoff Monetary scaled to the label length.
+RF / XGBoost exactly as in the prototype scripts. History = pre-cutoff Monetary scaled to the label length.
 Trees/History run on the original split (random_state=42) and 10 further random splits; HT variants on the first 5.
 """
 import pickle
@@ -19,7 +19,7 @@ from sklearn.model_selection import train_test_split
 from sklearn.metrics import mean_absolute_error, r2_score
 from sklearn.ensemble import RandomForestRegressor
 from xgboost import XGBRegressor
-from models import fit_student
+from models import fit_prototype
 
 SRC = ROOT.parent / 'Customer_Lifetime_Value_Prediction'
 CUT = pd.Timestamp('2011-01-01')
@@ -29,7 +29,7 @@ HT_SPLITS = SPLITS[:5]          # HT variants are costlier: original split + 4 m
 
 def sequences():
     df = pd.read_csv(SRC / 'data/processed/clean_data.csv', parse_dates=['InvoiceDate'])
-    df = df.sort_values(['Customer ID', 'InvoiceDate'])          # same (unstable) sort as the student script
+    df = df.sort_values(['Customer ID', 'InvoiceDate'])          # same (unstable) sort as the prototype script
     full = {c: g.Revenue.tolist() for c, g in df.groupby('Customer ID')}
     pre = {c: g.Revenue.tolist() for c, g in df[df.InvoiceDate < CUT].groupby('Customer ID')}
     span_h = (df[df.InvoiceDate < CUT].InvoiceDate.max() - df.InvoiceDate.min()).days
@@ -83,9 +83,9 @@ def main():
         if split in HT_SPLITS:
             for name, Xa in X.items():
                 Z = scale(Xa)
-                res[name] = fit_student(42, Z[tr], y[tr], Z[te])
+                res[name] = fit_prototype(42, Z[tr], y[tr], Z[te])
             Z = scale(X['A2'], mask)
-            res['A3'] = fit_student(42, Z[tr], y[tr], Z[te])
+            res['A3'] = fit_prototype(42, Z[tr], y[tr], Z[te])
         for name, p in res.items():
             s = scores(y[te], p)
             s.update(split=split, model=name, n_test=len(te), leak_test=int(leak[te].sum()),

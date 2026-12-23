@@ -1,0 +1,238 @@
+{
+ "UK": {
+  "RF": {
+   "validation_mae": 519.2560305568926,
+   "depth": 7,
+   "features": 0.67,
+   "leaf": 1,
+   "n": 400
+  },
+  "LightGBM": {
+   "validation_mae": 542.3161746171464,
+   "leaf": 5,
+   "leaves": 14,
+   "lr": 0.019988376828714283,
+   "n": 100
+  },
+  "XGBoost": {
+   "validation_mae": 531.7079270292606,
+   "depth": 7,
+   "leaf": 5,
+   "lr": 0.011259813919555925,
+   "n": 200
+  },
+  "RFM-NN": {
+   "validation_mae": 436.36294913749225,
+   "dropout": 0.1,
+   "epochs": 30,
+   "lr": 0.009775515797449152,
+   "wd": 0.0001,
+   "width": 64
+  },
+  "LSTM": {
+   "validation_mae": 450.673195821697,
+   "dropout": 0.1,
+   "epochs": 30,
+   "layers": 2,
+   "lr": 0.0022180040421307403,
+   "wd": 0.01,
+   "width": 64
+  },
+  "HT-seq": {
+   "validation_mae": 453.36931491797145,
+   "dropout": 0.2,
+   "epochs": 30,
+   "heads": 2,
+   "layers": 2,
+   "lr": 0.001197920167182326,
+   "wd": 0.0001,
+   "width": 64
+  },
+  "HT": {
+   "validation_mae": 445.3396396153921,
+   "dropout": 0.2,
+   "epochs": 30,
+   "heads": 4,
+   "layers": 1,
+   "lr": 0.006792379593731988,
+   "wd": 0.0001,
+   "width": 64
+  },
+  "HT-ext": {
+   "validation_mae": 433.0714998270058,
+   "dropout": 0.1,
+   "epochs": 30,
+   "heads": 2,
+   "layers": 1,
+   "lr": 0.005629657491907288,
+   "wd": 0.01,
+   "width": 128
+  },
+  "RF+": {
+   "validation_mae": 612.7368456296325,
+   "depth": 3,
+   "features": 0.67,
+   "leaf": 6,
+   "n": 400
+  },
+  "LightGBM+": {
+   "validation_mae": 653.8159100134187,
+   "leaf": 3,
+   "leaves": 7,
+   "lr": 0.014408553792021378,
+   "n": 200
+  },
+  "XGBoost+": {
+   "validation_mae": 607.9365847389088,
+   "depth": 4,
+   "leaf": 5,
+   "lr": 0.01021129209412216,
+   "n": 100
+  },
+  "RFM-NN+": {
+   "validation_mae": 581.254671059606,
+   "dropout": 0.1,
+   "epochs": 30,
+   "lr": 0.0049189656710700354,
+   "wd": 0.0001,
+   "width": 64
+  },
+  "HT+": {
+   "validation_mae": 604.2448552322497,
+   "dropout": 0.2,
+   "epochs": 10,
+   "heads": 2,
+   "layers": 2,
+   "lr": 0.002488963012204514,
+   "wd": 0.01,
+   "width": 16
+  },
+  "Retuned control": {
+   "validation_mae": 600.1480529773457,
+   "dropout": 0.1,
+   "epochs": 10,
+   "layers": 2,
+   "lr": 0.002634101418008454,
+   "wd": 0.0001,
+   "width": 16
+  }
+ },
+ "CJ": {
+  "RF": {
+   "validation_mae": 106.23883963990608,
+   "depth": 6,
+   "features": 0.67,
+   "leaf": 7,
+   "n": 400
+  },
+  "LightGBM": {
+   "validation_mae": 106.27182453779547,
+   "leaf": 1,
+   "leaves": 5,
+   "lr": 0.03855181090412203,
+   "n": 200
+  },
+  "XGBoost": {
+   "validation_mae": 106.62125605773926,
+   "depth": 2,
+   "leaf": 1,
+   "lr": 0.04524966925306903,
+   "n": 200
+  },
+  "RFM-NN": {
+   "validation_mae": 106.22714788237863,
+   "dropout": 0.0,
+   "epochs": 20,
+   "lr": 0.0032854814920263583,
+   "wd": 0.01,
+   "width": 64
+  },
+  "LSTM": {
+   "validation_mae": 105.58620458224753,
+   "dropout": 0.2,
+   "epochs": 10,
+   "layers": 1,
+   "lr": 0.0017401373599357707,
+   "wd": 0.0001,
+   "width": 16
+  },
+  "HT-seq": {
+   "validation_mae": 113.73593418197632,
+   "dropout": 0.2,
+   "epochs": 20,
+   "heads": 4,
+   "layers": 1,
+   "lr": 0.0014724002825264755,
+   "wd": 0.01,
+   "width": 32
+  },
+  "HT": {
+   "validation_mae": 105.55270739024617,
+   "dropout": 0.0,
+   "epochs": 30,
+   "heads": 4,
+   "layers": 2,
+   "lr": 0.009443699253574786,
+   "wd": 0.0001,
+   "width": 64
+  },
+  "HT-ext": {
+   "validation_mae": 104.92652415515235,
+   "dropout": 0.0,
+   "epochs": 30,
+   "heads": 2,
+   "layers": 1,
+   "lr": 0.00964592451571073,
+   "wd": 0.01,
+   "width": 128
+  },
+  "RF+": {
+   "validation_mae": 106.4538119047719,
+   "depth": 14,
+   "features": 0.67,
+   "leaf": 11,
+   "n": 400
+  },
+  "LightGBM+": {
+   "validation_mae": 106.42874551451987,
+   "leaf": 3,
+   "leaves": 20,
+   "lr": 0.020944911925318208,
+   "n": 200
+  },
+  "XGBoost+": {
+   "validation_mae": 107.24875005957561,
+   "depth": 2,
+   "leaf": 1,
+   "lr": 0.05969166563905153,
+   "n": 100
+  },
+  "RFM-NN+": {
+   "validation_mae": 104.06202941645746,
+   "dropout": 0.2,
+   "epochs": 10,
+   "lr": 0.001368101607701667,
+   "wd": 0.01,
+   "width": 64
+  },
+  "HT+": {
+   "validation_mae": 103.42768227400572,
+   "dropout": 0.0,
+   "epochs": 30,
+   "heads": 4,
+   "layers": 2,
+   "lr": 0.00980400666665975,
+   "wd": 0.0001,
+   "width": 64
+  },
+  "Retuned control": {
+   "validation_mae": 105.45312288735431,
+   "dropout": 0.0,
+   "epochs": 10,
+   "layers": 1,
+   "lr": 0.0017031437506135618,
+   "wd": 0.01,
+   "width": 32
+  }
+ }
+}
