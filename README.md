@@ -1,6 +1,6 @@
 # Does a hierarchical Transformer outperform RFM and BG/NBD for customer revenue forecasting? An audit under temporal evaluation
 
-Read the [paper](V4/paper.pdf) or [Word manuscript](V4/paper.docx). The [V4 directory](V4/README.md) contains the Python analysis, manuscript sources in `text/` and aggregate results in `results/`. The manuscript can be rebuilt from those results and locally prepared cohorts without fitting models.
+Read the [paper](V4/paper.pdf) or [Word manuscript](V4/paper.docx). The [V4 directory](V4/README.md) contains the Python analysis, manuscript sources in `text/` and aggregate results in `results/`. The manuscript can be rebuilt from those results and locally prepared cohorts without fitting models. The folders `V4/cohorts/`, `V4/preds/` and `V4/logs/` are not in the repository. The commands in the V4 README create them.
 
 ## Public inputs
 
@@ -11,20 +11,30 @@ Create the following paths relative to the repository root.
 
 ## Reproduction
 
-Follow the [environment and audit instructions](V4/README.md). To reproduce the temporal benchmark and paper from the root in Git Bash, run
+Follow the [environment and audit instructions](V4/README.md). To rebuild the paper from the included results without fitting a model, run the following from the root in Git Bash.
 
 ```bash
 cd V4
 mkdir -p logs
 py -3.11 data.py
-./retry.sh logs/run_UK2.log py -3.11 -W ignore run.py UK
+py -3.11 paper.py
+py -3.11 export_pdf.py
+```
+
+To repeat the temporal benchmark, run the following from the root.
+
+```bash
+cd V4
+mkdir -p logs
+py -3.11 data.py
+./retry.sh logs/run_UK.log py -3.11 -W ignore run.py UK
 ./retry.sh logs/run_CJ.log py -3.11 -W ignore run.py CJ
 py -3.11 -W ignore evaluate.py UK CJ
 ./retry.sh logs/expanded_UK.log py -3.11 -W ignore run.py UK HT --expanded
 ./retry.sh logs/expanded_CJ.log py -3.11 -W ignore run.py CJ HT --expanded
 py -3.11 -W ignore sensitivity.py
-py -3.11 paper.py
-py -3.11 export_pdf.py
 ```
+
+These commands replace the benchmark files in `results/`. Table 5 also reads `results/review_checks.json`, and Tables 4 and 7 read `results/extra_checks.json`, which covers the robustness and ablation runs as well. After retraining any model, repeat those runs, `review_checks.py` and `extra_checks.py` as described in the V4 README before building the paper. Otherwise `paper.py` can stop or combine old and new results. The numbers in `text/` are fixed and do not follow the results.
 
 The separate audit scripts, including `audit.py`, require processed files from the original pipeline, available only on request. The original prototype code and report are excluded from this repository. The public benchmark uses neither. The supplied audit results are sufficient for the paper build.

@@ -4,19 +4,20 @@ The [manuscript](paper.pdf) compares a hierarchical Transformer with historical 
 
 ## Setup
 
-Use Python 3.11 and Git Bash on Windows. Run the commands below from `V4/`. Install the dependencies in the Python environment selected by `py -3.11`. The analysis can use CUDA when supported by the installed PyTorch build. The PDF exporter requires Microsoft Word on Windows.
+Use Python 3.11 and Git Bash on Windows. Run the commands below from `V4/`. Install the pinned dependencies in the Python environment selected by `py -3.11`. A different Optuna version can propose other trials and select other configurations. The extra package index supplies the CUDA 12.1 build of PyTorch used for the paper. The PDF exporter requires Microsoft Word on Windows.
 
 ```bash
 mkdir -p logs
-py -3.11 -m pip install numpy pandas scipy pyreadr scikit-learn torch optuna lightgbm xgboost lifetimes matplotlib python-docx lxml pywin32
+py -3.11 -m pip install -r requirements.txt --extra-index-url https://download.pytorch.org/whl/cu121
 ```
+
+The repository contains the code, the text and the aggregate results. The folders `cohorts/`, `preds/` and `logs/` are not included. `data.py` creates `cohorts/`, the training and forecasting commands create `preds/`, and the command above creates `logs/`.
 
 ## Prepare the public data
 
-Follow the [download instructions](../README.md#public-inputs). To convert the extracted UK workbook from the repository root, install `openpyxl` and run
+Follow the [download instructions](../README.md#public-inputs). Put the extracted UK workbook in the repository root and run the following, still from `V4/`.
 
 ```bash
-py -3.11 -m pip install openpyxl
 py -3.11 - <<'PY'
 from pathlib import Path
 import pandas as pd
@@ -39,7 +40,7 @@ This creates `cohorts/{UK,CJ}.csv` and aligned sequence tensors. The test sets c
 ## Temporal benchmark
 
 ```bash
-./retry.sh logs/run_UK2.log py -3.11 -W ignore run.py UK
+./retry.sh logs/run_UK.log py -3.11 -W ignore run.py UK
 ./retry.sh logs/run_CJ.log py -3.11 -W ignore run.py CJ
 py -3.11 -W ignore evaluate.py UK CJ
 ```
@@ -80,21 +81,23 @@ Use the primary cohorts and saved forecasts. For a fresh replication, run these 
 ```bash
 ./retry.sh logs/rfmplus_UK.log py -3.11 -W ignore robustness.py rfmplus UK
 ./retry.sh logs/rfmplus_CJ.log py -3.11 -W ignore robustness.py rfmplus CJ
-./retry.sh logs/score_plus.log py -3.11 -W ignore robustness.py score-plus
+py -3.11 -W ignore robustness.py score-plus
 ```
 
-`preds/rfmplus/<site>/features.csv` stores every customer-origin summary computed strictly before the forecast date. The 12 inputs are window recency, purchase days and spend, full-history tenure, purchase days and spend, window age, sample coefficient of variation of purchase-day gaps (zero with fewer than two gaps), value and lines per invoice, distinct products and second-half spend divided by window spend plus one. The additional diagnostic column `gap_mean` equals `(age - r) / (freq - 1)` for repeat buyers and `age` otherwise. Its identity is checked before training. It adds no independent field to the 12 inputs.
+Call the scoring commands directly. They stop when a result file already exists, and `retry.sh` would repeat that error 30 times.
+
+`preds/rfmplus/<site>/features.csv` stores every customer-origin summary computed strictly before the forecast date. The 12 inputs are window recency, purchase days and spend, full-history tenure, purchase days and spend, window age, sample coefficient of variation of purchase-day gaps (zero with fewer than two gaps), value and lines per invoice, distinct products and `trend`, defined as spend in the second half of the window / (spend in the whole window + 1). The additional diagnostic column `gap_mean` equals `(age - r) / (freq - 1)` for repeat buyers and `age` otherwise. Its identity is checked before training. It adds no independent field to the 12 inputs.
 
 RF+, LightGBM+ and XGBoost+ use raw features. RFM-NN+ and HT+ use signed log1p and scaling fitted only on the training rows. HT+ retains the primary sequence tensors. All five models use the primary search spaces, 20 trials and five refits. Each retailer has an independent SQLite study store and per-seed checkpoints. The four files in `results/` are
 
 - `rfmplus_metrics.csv` and `rfmplus_seeds.csv` for ensemble and individual scores.
 - `rfmplus_trials.csv` for completed validation trials and selected configurations.
-- `rfmplus_tests.csv` for HT minus each enhanced model, with Holm adjustment over five MAE tests per retailer. The last columns give the enhanced model minus its own original version and a customer bootstrap interval for MAE.
+- `rfmplus_tests.csv` for HT minus each enriched model, with Holm adjustment over five MAE tests per retailer. The last columns give the enriched model minus its own original version and a customer bootstrap interval for MAE.
 
 ### 2. Full-history BG/NBD with Gamma–Gamma
 
 ```bash
-./retry.sh logs/bgfull.log py -3.11 -W ignore robustness.py bgfull
+py -3.11 -W ignore robustness.py bgfull
 ```
 
 At each test date the fit uses all available earlier purchases by the original cohort only. The ledger starts in December 2009 for UK and January 2017 for CJ. Forecasts go to `preds/bgfull/<site>/`. The files `results/bgfull_metrics.csv` and `results/bgfull_tests.csv` report performance and the paired contrasts HT minus BG/NBD-full and BG/NBD-full minus windowed BG/NBD+GG. Both MAE tests share a Holm adjustment per retailer. Both experiments use 5,000 customer bootstrap samples for MAE, 5,000 sign flips and 1,000 customer bootstrap samples for normalized Gini.
@@ -113,7 +116,7 @@ Each fit writes one checkpoint in `logs/audit_restarts/`. The combined `results/
 
 ### 4. Paired checks on frozen forecasts
 
-After the primary, expanded, enriched and full-history runs, use `py -3.11 -B review_checks.py`. This CPU-only script creates `results/review_checks.json` or verifies an existing file. It compares HT+ with RFM-NN+ using the same customers and dates, reports sales ratios by forecast origin and counts the invoice lines retained after truncation. It also repeats the original 38 sign-flip tests with 500,000 draws in batches, preserving the original Holm families. The main tables still report the original 5,000-draw tests.
+After the primary, expanded, enriched and full-history runs, use `py -3.11 -B review_checks.py`. This CPU-only script creates `results/review_checks.json` or verifies an existing file. It compares HT+ with RFM-NN+ using the same customers and dates, reports sales ratios by forecast origin and counts the invoice lines retained after truncation. It also repeats the 38 sign-flip tests of the primary, expanded-search and robustness analyses with 500,000 draws in batches, preserving the Holm families. The paper reports these p-values. The 5,000-draw values in the `*_tests.csv` files lead to the same conclusions at the 5% level, except for HT against History on UK (.046 becomes .060).
 
 ### 5. Attention ablation
 
@@ -130,16 +133,52 @@ Both controls use the HT+ observation tensors, all 12 standardized summaries, po
 - **Matched** (`HT-pool`) reads the exact selected HT+ settings from the per-site trial CSV. Building the same model before replacing its blocks preserves initialization and parameter count. Head count is only used during initialization.
 - **Retuned** (`HT-pool-tuned`) searches the same active fields with an independent 20-trial TPE study at each retailer. It omits head count. The two controls have separate forecast files and per-seed checkpoints under `preds/noattn/<site>/`. The test periods also informed the choice to run this ablation, so it is exploratory.
 
-`results/noattn_metrics.csv` contains configurations, trainable counts, pooled scores and seed dispersion. The other four files record validation trials, seed scores, per-origin scores, and paired tests. In `noattn_tests.csv`, differences are HT+ minus the indicated control. MAE uses a 5,000-draw customer bootstrap and 5,000 sign flips, with Holm adjustment across the two controls per site. The last sensitivity columns repeat the sign flips with 500,000 draws. Gini intervals use 1,000 bootstrap draws and are descriptive. Multiply Gini scores and differences by 100 for the units in Table 7. The `check` command tests parameter and initialization matching, token independence before pooling, padding invariance and finite gradients.
+`results/noattn_metrics.csv` contains configurations, trainable counts, pooled scores and seed dispersion. The other four files record validation trials, seed scores, per-origin scores, and paired tests. In `noattn_tests.csv`, differences are HT+ minus the indicated control. MAE uses a 5,000-draw customer bootstrap and 5,000 sign flips, with Holm adjustment across the two controls per site. Columns `p_500k` and `p_holm_500k` repeat the sign flips with 500,000 draws. Gini intervals use 1,000 bootstrap draws and are descriptive. Multiply Gini scores and differences by 100 for the units used in the paper. These files hold the first version with five seeds. Table 8 reports the version with 20 seeds. The `check` command tests parameter and initialization matching, token independence before pooling, padding invariance and finite gradients.
 
-The seed file includes `MAE_without_seed`, the MAE of the remaining four forecasts averaged after omitting the indicated seed. Subtract the corresponding control value from HT+ for each omitted seed. All reported model comparisons use the full five-seed ensemble.
+The seed file includes `MAE_without_seed`, the MAE of the remaining four forecasts averaged after omitting the indicated seed. Subtract the corresponding control value from HT+ for each omitted seed. The comparisons in these files use the full five-seed ensemble.
+
+### 6. Attention ablation with 20 seeds
+
+Run the following after the first version of the ablation. The `check` command compares the initial weights and refits HT+ with seed 17. When the MAE of this refit is within 1% of the saved one, `train` reuses the saved forecasts of HT+ and of both controls for the five original seeds and fits the other 65 models per retailer. Otherwise it fits all 80.
+
+```bash
+py -3.11 -B ablation20.py check
+./retry.sh logs/ablation20.log py -3.11 -B -W ignore ablation20.py train UK CJ
+py -3.11 -B ablation20.py score
+```
+
+Each retailer has four configurations. The versions with and without attention are fitted at the settings selected for HT+ (`HT+_own`, `control_own`) and at the settings selected for the retuned control (`HT+_ctrl`, `control_ctrl`). The seeds are 17, 42, 91, 123, 2026 and 1001 to 1015. `ablation20_metrics.csv` and `ablation20_seeds.csv` hold the scores of the averaged forecasts and of each seed. `ablation20_contrasts.csv` holds three contrasts per retailer, always with attention minus without. Contrast A uses the settings selected for HT+, B uses those selected for the control, and C compares each version at its own settings. The intervals resample customers and seeds together, 5,000 times for MAE and 1,000 times for Gini. Each draw takes the same seeds for both versions. These files supply Table 8.
+
+### 7. Longer invoice sequences
+
+```bash
+./retry.sh logs/longhist.log py -3.11 -B -W ignore longhist.py train UK CJ
+py -3.11 -B longhist.py score
+```
+
+HT+ is refitted at its selected settings with up to 16 invoices of 64 lines on UK and 48 invoices of 32 lines on CJ. Training does not start when less than 4 GB of GPU memory is free. The script first writes the longer tensors to `cohorts/<site>_long.npz`. `longhist_metrics.csv`, `longhist_seeds.csv` and `longhist_contrasts.csv` compare the result with HT+ and RFM-NN+. In the contrasts, each draw takes seeds separately for the two models. The columns `fixed_low` and `fixed_high` hold the MAE interval with the averaged forecasts held fixed, as in Table 7. The metrics file also holds the share of invoice lines read and the share of test histories that stay truncated. In the `ablation20_*` and `longhist_*` files, Gini values are fractions, as in the other CSV files, while `period_error`, `top_tenth`, `lines_read` and `histories_cut` are percentages. In `results/extra_checks.json`, Gini is also a percentage.
+
+### 8. Changes, equal-sales scores and period errors
+
+```bash
+py -3.11 -B extra_checks.py
+```
+
+This CPU-only script takes about two minutes. It needs all saved forecasts of the primary, expanded, enriched, full-history and five-seed ablation runs. It writes `results/extra_checks.json` and `results/selected_settings.json` and stops when one of them exists. The second file lists the settings that each 20-trial search selected and their validation MAE. Dropout has no effect in RFM-NN, RFM-NN+ and LSTM, which have no dropout layer. The first file supplies the columns `Period sales error` and `MAE at equal sales` of Table 4, both change columns and `MAE at equal sales` of Table 7, and the intervals in Sections 4.3, 4.5 and 4.6 that no earlier file holds. Its blocks are
+
+- `models` with the scores of 19 forecasts.
+- `contrasts` with paired differences over the five test dates, as plain MAE, as MAE at equal sales and as normalized Gini. An interval that an earlier result file already holds is copied. The fields `mae_source` and `gini_source` name that file.
+- `views` with the same MAE differences on fewer test dates or with the training seeds resampled together with the customers.
+- `corrected` with HT+ after dividing by its own sales ratio in the last closed window, `rmse` with RMSE differences, and `coverage`, `outcome` and `origin_differences`. The block `coverage` also holds the share of sales in the test windows that came from customers outside the cohorts.
+
+Move both files away and run the script again whenever the forecasts change, because Tables 4 and 7 combine it with the other result files.
 
 ## Manuscript
 
-`paper.py` combines the Journal of Logistics, Informatics and Service Science template (`jliss_template.docx`) with the text and references in `text/`. The functions in `tables.py` draw the study design (Figure 1), use the two cohort CSVs for Table 1 and read the aggregate results for Tables 2–7 and Figure 2. The commands below write `paper.docx`, `paper.pdf` and the anonymized Word file in `submission/`. Export that copy separately in Word as `paper_blind.pdf`.
+`paper.py` combines the Journal of Logistics, Informatics and Service Science template (`jliss_template.docx`) with the text and references in `text/`. The functions in `tables.py` draw the study design (Figure 1), use the two cohort CSVs for Table 1 and for the R² of the zero forecast in Table 4, list the models in Table 2 and read the aggregate results for Tables 3–8 and Figure 2. The commands below write `paper.docx` and `paper.pdf` and the anonymized files `paper_blind.docx` and `paper_blind.pdf` in `submission/`.
 
 ```bash
 py -3.11 paper.py
-py -3.11 export_pdf.py
 py -3.11 paper.py --blind
+py -3.11 export_pdf.py paper.docx submission/paper_blind.docx
 ```
