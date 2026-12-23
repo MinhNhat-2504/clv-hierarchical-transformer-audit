@@ -32,13 +32,19 @@ AFFIL = {'1': 'Faculty of Management Information Systems, Ho Chi Minh University
          '2': 'Faculty of Information Technology, Van Lang School of Technology, Van Lang University, Ho Chi Minh City, Vietnam'}
 CORRESP = 'Linh Nguyen Thi My'
 EMAILS = ['kienpx@hub.edu.vn', 'nhat.2474802010280@vanlanguni.vn', 'linh.ntm@vlu.edu.vn (Corresponding author)']
-KEYWORDS = 'customer lifetime value; hierarchical Transformer; BG/NBD; temporal evaluation; data leakage; retail analytics'
+KEYWORDS = ('customer lifetime value; customer relationship management; decision support; hierarchical Transformer; '
+            'rolling-origin evaluation; data leakage')
 TEXT_WIDTH = 16.5  # cm, Letter with 1-inch margins
+REF_SIZE = 11
+W14 = 'http://schemas.microsoft.com/office/word/2010/wordml'
 BLIND = '--blind' in sys.argv   # anonymized copy for double-blind review
 
 d = Document(str(ROOT / 'jliss_template.docx'))
 body = d._element.body
 P = [deepcopy(p._p) for p in d.paragraphs]
+for lang in d.styles.element.iter(qn('w:lang')):      # the template marks body text as British English
+    if lang.get(qn('w:val')) == 'en-GB':
+        lang.set(qn('w:val'), 'en-US')
 title_box = deepcopy(d.paragraphs[0]._p)
 for el in list(body):
     if el.tag != qn('w:sectPr'):
@@ -52,6 +58,8 @@ for t in title_box.iter(qn('w:t')):               # editor box: Vol. xx (20xx) .
 
 def paragraph(i):
     el = deepcopy(P[i])
+    for name in ('paraId', 'textId'):               # ids must be unique, Word assigns new ones
+        el.attrib.pop(f'{{{W14}}}{name}', None)
     for child in list(el):
         if child.tag != qn('w:pPr'):
             el.remove(child)
@@ -121,8 +129,19 @@ def abstract_block(abstract):
     run(p, ' ' + KEYWORDS)
 
 
+def clean_app_properties():
+    """docProps/app.xml of the template holds a company name, the template title and a read-only flag."""
+    for part in d.part.package.iter_parts():
+        if str(part.partname) == '/docProps/app.xml':
+            part._blob = ('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Properties xmlns="http://schemas.openxml'
+                          'formats.org/officeDocument/2006/extended-properties"><Application>Microsoft Office Word</Application>'
+                          '</Properties>').encode()
+
+
 def text(t, first):
     p = paragraph(9 if first else 15)
+    if first:
+        p.paragraph_format.widow_control = True      # at least two lines below a heading
     rich(p, t)
     return p
 
@@ -135,8 +154,15 @@ def labelled(t):
     p.paragraph_format.space_after = Pt(3)
 
 
-def caption(t, table=True):
+def figure_paragraph():
+    """'Figure' style of the template. Its afterLines="100" (12 pt) would override any space_after."""
     p = paragraph(21)
+    p._p.pPr.find(qn('w:spacing')).set(qn('w:afterLines'), '0')
+    return p
+
+
+def caption(t, table=True):
+    p = figure_paragraph()
     p.alignment = A.CENTER
     label, rest = (t.split('. ', 1) if table else t.split(': ', 1))
     run(p, label + ('.' if table else ':'), bold=True, size=10)
@@ -173,17 +199,14 @@ def table(cap, rows, widths, size=10):
     tw.set(qn('w:type'), 'dxa')
     for old in pr.findall(qn('w:tblW')):
         pr.remove(old)
-    pr.append(tw)
-    layout = OxmlElement('w:tblLayout')
-    layout.set(qn('w:type'), 'fixed')
-    pr.append(layout)
+    pr.find(qn('w:jc')).addprevious(tw)             # schema order: tblW, jc, tblLayout, tblCellMar, tblLook
     mar = OxmlElement('w:tblCellMar')
     for side in ('left', 'right'):
         e = OxmlElement(f'w:{side}')
         e.set(qn('w:w'), '57')
         e.set(qn('w:type'), 'dxa')
         mar.append(e)
-    pr.append(mar)
+    pr.find(qn('w:tblLook')).addprevious(mar)
     for c, w in zip(tab.columns, widths):
         c.width = Cm(w)
     n = len(rows)
@@ -204,7 +227,13 @@ def table(cap, rows, widths, size=10):
             f.line_spacing = 1.0
             value = str(value)
             bold = value.startswith('**') or j == 0
-            run(p, value.lstrip('*'), bold=bold or None, size=size)
+            if value:
+                run(p, value.lstrip('*'), bold=bold or None, size=size)
+            mark = OxmlElement('w:rPr')
+            sz = OxmlElement('w:sz')
+            sz.set(qn('w:val'), str(int(size * 2)))
+            mark.append(sz)
+            p._p.get_or_add_pPr().append(mark)
             if j == 0:
                 border(cell, ['top', 'bottom'])
             if j == n - 1:
@@ -217,7 +246,7 @@ def table(cap, rows, widths, size=10):
 
 
 def figure(path, cap, width=15.5):
-    p = paragraph(21)
+    p = figure_paragraph()
     p.alignment = A.CENTER
     p.paragraph_format.keep_with_next = True
     p.paragraph_format.space_after = Pt(2)
@@ -225,6 +254,28 @@ def figure(path, cap, width=15.5):
     p.paragraph_format.space_before = Pt(6)
     p.add_run().add_picture(str(path), width=Cm(width))
     caption(cap, table=False)
+
+
+def math_run(t):
+    """One run of an equation. Word sets letters in italics unless the style is plain."""
+    r = OxmlElement('m:r')
+    if t in ('Loss', 'BCE', 'Gini', 'log', 'exp', 'Σ'):
+        pr, sty = OxmlElement('m:rPr'), OxmlElement('m:sty')
+        sty.set(qn('m:val'), 'p')
+        pr.append(sty)
+        r.append(pr)
+    e = OxmlElement('m:t')
+    e.set(qn('xml:space'), 'preserve')
+    e.text = t
+    r.append(e)
+    return r
+
+
+def hat(t):
+    acc, e = OxmlElement('m:acc'), OxmlElement('m:e')
+    e.append(math_run(t))
+    acc.append(e)
+    return acc
 
 
 def equation(t, n):
@@ -241,27 +292,25 @@ def equation(t, n):
             run(p, f'({n})')
         else:
             math = OxmlElement('m:oMath')
-            mr = OxmlElement('m:r')
-            mt = OxmlElement('m:t')
-            mt.text = t
-            mr.append(mt)
-            math.append(mr)
+            for part in filter(None, re.split(r'(Loss|BCE|Gini|log|exp|Σ|ŷ)', t)):
+                math.append(hat('y') if part == 'ŷ' else math_run(part))
             p._p.append(math)
 
 
 def reference(t):
+    t = re.sub(r'"([^"]+)"', '“\\1”', t)
     p = paragraph(15)
     p.alignment = A.LEFT
     f = p.paragraph_format
     f.left_indent = Cm(1.27)
     f.first_line_indent = Cm(-1.27)
-    f.space_after = Pt(3)
+    f.space_after = Pt(1.5)
     url = re.search(r'(https?://\S+)$', t)
-    rich(p, t[:url.start()] if url else t, size=10.5)
+    rich(p, t[:url.start()] if url else t, size=REF_SIZE)
     if url:
         link = OxmlElement('w:hyperlink')
         link.set(qn('r:id'), d.part.relate_to(url.group(1), RT.HYPERLINK, is_external=True))
-        link.append(run(p, url.group(1), size=10.5)._r)
+        link.append(run(p, url.group(1), size=REF_SIZE)._r)
         p._p.append(link)
 
 
@@ -289,6 +338,16 @@ def cite(raw, refs):
     return re.sub(r'\[@!?[\w-]+\](?:, \[@!?[\w-]+\])*', group, raw)
 
 
+def nobreak(t):
+    """Non-breaking spaces inside [low, high], in 'p < .001' and in 'Table 5'."""
+    t = re.sub(r"(?<!\w)'(\w+)'", '“\\1”', t).replace("'", '’')      # curly quotes and apostrophes
+    t = re.sub(r'\[([−+]?[\d,.]+), ([−+]?[\d,.]+)\]', '[\\1,\u00a0\\2]', t)
+    t = re.sub(r' ∈ \{[^}]*\}', lambda m: m.group(0).replace(' ', '\u00a0'), t)      # a set such as {3, 4, 5} stays on one line
+    t = t.replace('log(1 + ', 'log(1\u00a0+\u00a0')
+    t = re.sub(r'\bp ([<=]) (\.\d+)', 'p\u00a0\\1\u00a0\\2', t)
+    return re.sub(r'\b(Tables?|Fig\.|Sections?) (\d)', '\\1\u00a0\\2', t)
+
+
 def build():
     import tables
     raw = '\n'.join((ROOT / 'text' / n).read_text(encoding='utf-8-sig') for n in ('paper_front.txt', 'paper_results.txt', 'paper_back.txt'))
@@ -302,7 +361,7 @@ def build():
     assert not missing, missing
     unused = set(refs) - used
     assert not unused, unused
-    raw = cite(raw, refs)
+    raw = nobreak(cite(raw, refs))
     if BLIND:
         raw = raw.replace('https://github.com/MinhNhat-2504/clv-hierarchical-transformer-audit',
                           '[repository link removed for blind review]')
@@ -337,13 +396,14 @@ def build():
         elif plain and re.match(r'^[A-Z][\w ]{2,30}: ', t):
             labelled(t)
         else:
-            text(t, first)
+            text(t, first or t[0].islower())        # 'where ...' after an equation continues the sentence
             first = False
     p = paragraph(8)
     unnumber(p)
     run(p, 'References')
-    for key in sorted(refs, key=lambda k: refs[k][1].lower()):
+    for key in sorted(refs, key=lambda k: refs[k][1].lower().replace(' ', '')):
         reference(refs[key][1])
+    clean_app_properties()
     if BLIND:
         d.core_properties.author = ''
         (ROOT / 'submission').mkdir(exist_ok=True)
