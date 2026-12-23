@@ -31,9 +31,43 @@ class Head(nn.Module):
         return logit, mu + self.center, 0.1 + 1.9 * s.sigmoid()
 
 
+class PointwiseBlock(nn.Module):
+    """Replace one attention sublayer using its same four w-by-w affine maps.
+
+    All four still learn, but no operation here combines different tokens.
+    The post-norm residual and feed-forward sublayers are the original ones.
+    """
+
+    def __init__(self, layer):
+        super().__init__()
+        self.weight = layer.self_attn.in_proj_weight
+        self.bias = layer.self_attn.in_proj_bias
+        self.out = layer.self_attn.out_proj
+        self.mix_dropout = nn.Dropout(layer.self_attn.dropout)
+        self.dropout1, self.norm1 = layer.dropout1, layer.norm1
+        self.linear1, self.linear2 = layer.linear1, layer.linear2
+        self.dropout, self.activation = layer.dropout, layer.activation
+        self.dropout2, self.norm2 = layer.dropout2, layer.norm2
+
+    def forward(self, x):
+        a, b, v = F.linear(x, self.weight, self.bias).chunk(3, -1)
+        z = self.out(self.mix_dropout(v + F.silu(a) * b))
+        x = self.norm1(x + self.dropout1(z))
+        z = self.linear2(self.dropout(self.activation(self.linear1(x))))
+        return self.norm2(x + self.dropout2(z))
+
+
+class PointwiseEncoder(nn.Sequential):
+    def forward(self, x, src_key_padding_mask):
+        # Padded tokens cannot affect valid ones. SeqNet applies the original
+        # masks to the mean at both levels, including fully empty invoices.
+        return super().forward(x)
+
+
 class SeqNet(nn.Module):
     """mode: 'RFM' (MLP on RFM), 'HT' (line-level + invoice-level Transformer, gated with RFM),
-    'HT-seq' (HT without the RFM branch), 'LSTM' (invoice-level LSTM gated with RFM)."""
+    'HT-seq' (HT without the RFM branch), 'LSTM' (invoice-level LSTM gated with RFM),
+    'HT-pool' (position-wise gated projections and the two original masked means)."""
 
     def __init__(self, mode, center, width=32, layers=1, heads=2, dropout=0.1, rfm_dim=3):
         super().__init__()
@@ -54,6 +88,10 @@ class SeqNet(nn.Module):
                 self.cell = nn.LSTM(w, w, num_layers=layers, batch_first=True)
             self.gate = nn.Linear(2 * w, w)
         self.head = Head(w, center)
+        if mode == 'HT-pool':
+            # Convert after init so shared weights and RNG states match HT exactly.
+            self.local = PointwiseEncoder(*(PointwiseBlock(m) for m in self.local.layers))
+            self.glob = PointwiseEncoder(*(PointwiseBlock(m) for m in self.glob.layers))
 
     def forward(self, r, inv, prod, num):
         a = self.rfm(r)

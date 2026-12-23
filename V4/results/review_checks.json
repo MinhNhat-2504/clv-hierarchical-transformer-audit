@@ -1,0 +1,646 @@
+{
+  "UK": {
+    "coverage": {
+      "n": 14703,
+      "customers": 4305,
+      "origins": 5,
+      "invoices_over_16": 0.010746106236822418,
+      "total_lines": 831728,
+      "kept_lines": 260563,
+      "kept_line_fraction": 0.3132791008598965
+    },
+    "origins": {
+      "2011-03-06": {
+        "k": 3.0,
+        "n": 3349,
+        "delta": -20.097990678084997,
+        "ratio": {
+          "HT": 1.495792877197029,
+          "LSTM": 1.1769741792890542,
+          "HT+": 1.2652896548171246,
+          "RFM-NN+": 1.3316655338184413
+        }
+      },
+      "2011-04-20": {
+        "k": 3.5,
+        "n": 3156,
+        "delta": -2.422461989225086,
+        "ratio": {
+          "HT": 1.2714053835717967,
+          "LSTM": 1.0768294958848588,
+          "HT+": 1.1730086028645952,
+          "RFM-NN+": 1.1929667301216087
+        }
+      },
+      "2011-06-04": {
+        "k": 4.0,
+        "n": 2660,
+        "delta": -13.03665700734647,
+        "ratio": {
+          "HT": 0.9625015036705363,
+          "LSTM": 0.8765919544984366,
+          "HT+": 1.0400341695838167,
+          "RFM-NN+": 1.0100690933083156
+        }
+      },
+      "2011-07-19": {
+        "k": 4.5,
+        "n": 2759,
+        "delta": 7.250022868356569,
+        "ratio": {
+          "HT": 0.8250809883467335,
+          "LSTM": 0.7348766451121874,
+          "HT+": 0.8648059165667851,
+          "RFM-NN+": 0.8119921191784731
+        }
+      },
+      "2011-09-02": {
+        "k": 5.0,
+        "n": 2779,
+        "delta": -3.6105407928845694,
+        "ratio": {
+          "HT": 0.7163199771902893,
+          "LSTM": 0.6193612828497855,
+          "HT+": 0.7168996868522409,
+          "RFM-NN+": 0.6668820274211399
+        }
+      }
+    },
+    "models": {
+      "HT": {
+        "mae": 453.690857163092,
+        "rmse": 1764.8258316677898,
+        "pooled_ratio": 1.0004535160234822,
+        "mean_absolute_ratio_error": 0.25265915831225333,
+        "mean_absolute_ratio_error_nonoverlap": 0.27232379877873447
+      },
+      "LSTM": {
+        "mae": 449.62359895548866,
+        "rmse": 1897.6144479395364,
+        "pooled_ratio": 0.8552416055391694,
+        "mean_absolute_ratio_error": 0.20459475854270068,
+        "mean_absolute_ratio_error_nonoverlap": 0.22700698064694402
+      },
+      "HT+": {
+        "mae": 431.68458492431245,
+        "rmse": 1712.2453459141268,
+        "pooled_ratio": 0.9698489613399662,
+        "mean_absolute_ratio_error": 0.1793253647693021,
+        "mean_absolute_ratio_error_nonoverlap": 0.19614137918290012
+      },
+      "RFM-NN+": {
+        "mae": 438.46291915733116,
+        "rmse": 1626.5291728203752,
+        "pooled_ratio": 0.9529833046437598,
+        "mean_absolute_ratio_error": 0.2111654421297505,
+        "mean_absolute_ratio_error_nonoverlap": 0.22495086656853902
+      }
+    },
+    "paired": {
+      "site": "UK",
+      "target": "HT+",
+      "reference": "RFM-NN+",
+      "dMAE": -6.778334233018641,
+      "low": -15.803812944655071,
+      "high": 3.5130377841911873,
+      "dGini": 0.0007430935008461593,
+      "glow": -0.0053236585891047045,
+      "ghigh": 0.005537022580428464
+    },
+    "n_origins_lower_mae": 4,
+    "delta_nonoverlap": -12.74685608601212,
+    "inference_check": [
+      {
+        "target": "HT",
+        "reference": "History",
+        "p_holm": 0.045990801839632,
+        "dMAE": -20.117188269812807,
+        "family": "tests",
+        "draws": 500000,
+        "p_large": 0.012057975884048232,
+        "hits": 6028,
+        "holm_large": 0.060289879420241166
+      },
+      {
+        "target": "HT",
+        "reference": "BG/NBD+GG",
+        "p_holm": 1.0,
+        "dMAE": -4.811571359215708,
+        "family": "tests",
+        "draws": 500000,
+        "p_large": 0.5621008757982484,
+        "hits": 281050,
+        "holm_large": 1.0
+      },
+      {
+        "target": "HT",
+        "reference": "RF",
+        "p_holm": 0.0017996400719856,
+        "dMAE": -27.82506545869533,
+        "family": "tests",
+        "draws": 500000,
+        "p_large": 0.000317999364001272,
+        "hits": 158,
+        "holm_large": 0.001907996184007632
+      },
+      {
+        "target": "HT",
+        "reference": "LightGBM",
+        "p_holm": 0.0017996400719856,
+        "dMAE": -57.846351958312525,
+        "family": "tests",
+        "draws": 500000,
+        "p_large": 1.999996000008e-06,
+        "hits": 0,
+        "holm_large": 1.7999964000072e-05
+      },
+      {
+        "target": "HT",
+        "reference": "XGBoost",
+        "p_holm": 0.0017996400719856,
+        "dMAE": -63.486095330269855,
+        "family": "tests",
+        "draws": 500000,
+        "p_large": 1.999996000008e-06,
+        "hits": 0,
+        "holm_large": 1.7999964000072e-05
+      },
+      {
+        "target": "HT",
+        "reference": "RFM-NN",
+        "p_holm": 0.7326534693061387,
+        "dMAE": -5.925561348583586,
+        "family": "tests",
+        "draws": 500000,
+        "p_large": 0.17568164863670271,
+        "hits": 87840,
+        "holm_large": 0.7027265945468109
+      },
+      {
+        "target": "HT",
+        "reference": "LSTM",
+        "p_holm": 1.0,
+        "dMAE": 4.067258207603357,
+        "family": "tests",
+        "draws": 500000,
+        "p_large": 0.5249069501860997,
+        "hits": 262453,
+        "holm_large": 1.0
+      },
+      {
+        "target": "HT",
+        "reference": "HT-orig",
+        "p_holm": 0.0017996400719856,
+        "dMAE": -138.00941209699093,
+        "family": "tests",
+        "draws": 500000,
+        "p_large": 1.999996000008e-06,
+        "hits": 0,
+        "holm_large": 1.7999964000072e-05
+      },
+      {
+        "target": "HT",
+        "reference": "HT-seq",
+        "p_holm": 1.0,
+        "dMAE": 0.3137946455661743,
+        "family": "tests",
+        "draws": 500000,
+        "p_large": 0.9650860698278604,
+        "hits": 482543,
+        "holm_large": 1.0
+      },
+      {
+        "target": "HT",
+        "reference": "RF+",
+        "p_holm": 0.000999800039992,
+        "dMAE": -50.958589531466,
+        "family": "rfmplus_tests",
+        "draws": 500000,
+        "p_large": 1.999996000008e-06,
+        "hits": 0,
+        "holm_large": 9.99998000004e-06
+      },
+      {
+        "target": "HT",
+        "reference": "LightGBM+",
+        "p_holm": 0.000999800039992,
+        "dMAE": -58.356128336632366,
+        "family": "rfmplus_tests",
+        "draws": 500000,
+        "p_large": 1.999996000008e-06,
+        "hits": 0,
+        "holm_large": 9.99998000004e-06
+      },
+      {
+        "target": "HT",
+        "reference": "XGBoost+",
+        "p_holm": 0.000999800039992,
+        "dMAE": -89.6382807101311,
+        "family": "rfmplus_tests",
+        "draws": 500000,
+        "p_large": 1.999996000008e-06,
+        "hits": 0,
+        "holm_large": 9.99998000004e-06
+      },
+      {
+        "target": "HT",
+        "reference": "RFM-NN+",
+        "p_holm": 0.0061987602479504,
+        "dMAE": 15.227938005760937,
+        "family": "rfmplus_tests",
+        "draws": 500000,
+        "p_large": 0.005451989096021808,
+        "hits": 2725,
+        "holm_large": 0.005451989096021808
+      },
+      {
+        "target": "HT",
+        "reference": "HT+",
+        "p_holm": 0.000999800039992,
+        "dMAE": 22.006272238779573,
+        "family": "rfmplus_tests",
+        "draws": 500000,
+        "p_large": 5.5999888000224e-05,
+        "hits": 27,
+        "holm_large": 0.000111999776000448
+      },
+      {
+        "target": "HT-ext",
+        "reference": "RFM-NN",
+        "p_holm": 0.2389522095580883,
+        "dMAE": 2.8492439947963084,
+        "family": "sensitivity_tests",
+        "draws": 500000,
+        "p_large": 0.22845754308491384,
+        "hits": 114228,
+        "holm_large": 0.22845754308491384
+      },
+      {
+        "target": "HT-ext",
+        "reference": "LSTM",
+        "p_holm": 0.0347930413917216,
+        "dMAE": 12.842063550983257,
+        "family": "sensitivity_tests",
+        "draws": 500000,
+        "p_large": 0.01687996624006752,
+        "hits": 8439,
+        "holm_large": 0.03375993248013504
+      },
+      {
+        "target": "HT-ext",
+        "reference": "HT",
+        "p_holm": 0.0005998800239952,
+        "dMAE": 8.774805343379894,
+        "family": "sensitivity_tests",
+        "draws": 500000,
+        "p_large": 7.5999848000304e-05,
+        "hits": 37,
+        "holm_large": 0.000227999544000912
+      },
+      {
+        "target": "HT",
+        "reference": "BG/NBD-full",
+        "p_holm": 0.01999600079984,
+        "dMAE": -22.92056340016059,
+        "family": "bgfull_tests",
+        "draws": 500000,
+        "p_large": 0.009575980848038304,
+        "hits": 4787,
+        "holm_large": 0.019151961696076608
+      },
+      {
+        "target": "BG/NBD-full",
+        "reference": "BG/NBD+GG",
+        "p_holm": 0.01999600079984,
+        "dMAE": 18.10899204094487,
+        "family": "bgfull_tests",
+        "draws": 500000,
+        "p_large": 0.019257961484077032,
+        "hits": 9628,
+        "holm_large": 0.019257961484077032
+      }
+    ]
+  },
+  "CJ": {
+    "coverage": {
+      "n": 11567,
+      "customers": 2415,
+      "origins": 5,
+      "invoices_over_16": 0.3522953229013573,
+      "total_lines": 1777165,
+      "kept_lines": 596391,
+      "kept_line_fraction": 0.33558560966483136
+    },
+    "origins": {
+      "2017-08-15": {
+        "k": 3.0,
+        "n": 2311,
+        "delta": 3.2135970011009176,
+        "ratio": {
+          "HT": 1.1655621124467326,
+          "LSTM": 1.0647662143107437,
+          "HT+": 1.1875214641372878,
+          "RFM-NN+": 1.0892179935567927
+        }
+      },
+      "2017-09-06": {
+        "k": 3.5,
+        "n": 2316,
+        "delta": 5.435855889493319,
+        "ratio": {
+          "HT": 1.156018475415342,
+          "LSTM": 1.0577433390279924,
+          "HT+": 1.1972973101948163,
+          "RFM-NN+": 1.0833123632336523
+        }
+      },
+      "2017-09-29": {
+        "k": 4.0,
+        "n": 2317,
+        "delta": 6.290789037374366,
+        "ratio": {
+          "HT": 1.0807500316878051,
+          "LSTM": 0.984800100692755,
+          "HT+": 1.1426575553556506,
+          "RFM-NN+": 1.0080188810077153
+        }
+      },
+      "2017-10-21": {
+        "k": 4.5,
+        "n": 2313,
+        "delta": 4.044792690978026,
+        "ratio": {
+          "HT": 1.038525870508962,
+          "LSTM": 0.949701825625721,
+          "HT+": 1.1227349170321588,
+          "RFM-NN+": 0.9743498901658021
+        }
+      },
+      "2017-11-13": {
+        "k": 5.0,
+        "n": 2310,
+        "delta": 3.4557956782254293,
+        "ratio": {
+          "HT": 1.0434348474284325,
+          "LSTM": 0.9557956656253397,
+          "HT+": 1.1421363742024335,
+          "RFM-NN+": 0.9853165091151952
+        }
+      }
+    },
+    "models": {
+      "HT": {
+        "mae": 105.13685228614086,
+        "rmse": 152.0508993709537,
+        "pooled_ratio": 1.0948034637373896,
+        "mean_absolute_ratio_error": 0.09685826749745483,
+        "mean_absolute_ratio_error_nonoverlap": 0.09658233052099008
+      },
+      "LSTM": {
+        "mae": 102.82136232912174,
+        "rmse": 150.9562865237045,
+        "pooled_ratio": 1.0006925885121607,
+        "mean_absolute_ratio_error": 0.04644239227898408,
+        "mean_absolute_ratio_error_nonoverlap": 0.041390149330882996
+      },
+      "HT+": {
+        "mae": 106.57197955221811,
+        "rmse": 152.97026151177724,
+        "pooled_ratio": 1.1574250093736278,
+        "mean_absolute_ratio_error": 0.1584695241844694,
+        "mean_absolute_ratio_error_nonoverlap": 0.15743846456512398
+      },
+      "RFM-NN+": {
+        "mae": 102.08245619956486,
+        "rmse": 147.93041254075771,
+        "pooled_ratio": 1.0262051802144203,
+        "mean_absolute_ratio_error": 0.04417656770343261,
+        "mean_absolute_ratio_error_nonoverlap": 0.03730678848310428
+      }
+    },
+    "paired": {
+      "site": "CJ",
+      "target": "HT+",
+      "reference": "RFM-NN+",
+      "dMAE": 4.4895233526532445,
+      "low": 3.044127545676388,
+      "high": 5.992895413415156,
+      "dGini": 0.00036562629810186207,
+      "glow": -0.0011498146249890684,
+      "ghigh": 0.001930410059040095
+    },
+    "n_origins_lower_mae": 0,
+    "delta_nonoverlap": 4.32188943295494,
+    "inference_check": [
+      {
+        "target": "HT",
+        "reference": "History",
+        "p_holm": 0.0017996400719856,
+        "dMAE": 4.886541055916937,
+        "family": "tests",
+        "draws": 500000,
+        "p_large": 1.999996000008e-06,
+        "hits": 0,
+        "holm_large": 1.7999964000072e-05
+      },
+      {
+        "target": "HT",
+        "reference": "BG/NBD+GG",
+        "p_holm": 0.96500699860028,
+        "dMAE": -0.0251209644360538,
+        "family": "tests",
+        "draws": 500000,
+        "p_large": 0.9657900684198631,
+        "hits": 482895,
+        "holm_large": 0.9657900684198631
+      },
+      {
+        "target": "HT",
+        "reference": "RF",
+        "p_holm": 0.0017996400719856,
+        "dMAE": 2.505697526417326,
+        "family": "tests",
+        "draws": 500000,
+        "p_large": 1.999996000008e-06,
+        "hits": 0,
+        "holm_large": 1.7999964000072e-05
+      },
+      {
+        "target": "HT",
+        "reference": "LightGBM",
+        "p_holm": 0.0017996400719856,
+        "dMAE": 2.6227145247779413,
+        "family": "tests",
+        "draws": 500000,
+        "p_large": 1.999996000008e-06,
+        "hits": 0,
+        "holm_large": 1.7999964000072e-05
+      },
+      {
+        "target": "HT",
+        "reference": "XGBoost",
+        "p_holm": 0.0017996400719856,
+        "dMAE": 2.656823931684205,
+        "family": "tests",
+        "draws": 500000,
+        "p_large": 1.999996000008e-06,
+        "hits": 0,
+        "holm_large": 1.7999964000072e-05
+      },
+      {
+        "target": "HT",
+        "reference": "RFM-NN",
+        "p_holm": 0.0017996400719856,
+        "dMAE": 2.6787923871354726,
+        "family": "tests",
+        "draws": 500000,
+        "p_large": 1.999996000008e-06,
+        "hits": 0,
+        "holm_large": 1.7999964000072e-05
+      },
+      {
+        "target": "HT",
+        "reference": "LSTM",
+        "p_holm": 0.0017996400719856,
+        "dMAE": 2.315489957019103,
+        "family": "tests",
+        "draws": 500000,
+        "p_large": 0.000341999316001368,
+        "hits": 170,
+        "holm_large": 0.000683998632002736
+      },
+      {
+        "target": "HT",
+        "reference": "HT-orig",
+        "p_holm": 0.0017996400719856,
+        "dMAE": -80.83609304281222,
+        "family": "tests",
+        "draws": 500000,
+        "p_large": 1.999996000008e-06,
+        "hits": 0,
+        "holm_large": 1.7999964000072e-05
+      },
+      {
+        "target": "HT",
+        "reference": "HT-seq",
+        "p_holm": 0.0017996400719856,
+        "dMAE": -7.434756393363361,
+        "family": "tests",
+        "draws": 500000,
+        "p_large": 1.999996000008e-06,
+        "hits": 0,
+        "holm_large": 1.7999964000072e-05
+      },
+      {
+        "target": "HT",
+        "reference": "RF+",
+        "p_holm": 0.000999800039992,
+        "dMAE": -5.771284912227943,
+        "family": "rfmplus_tests",
+        "draws": 500000,
+        "p_large": 1.999996000008e-06,
+        "hits": 0,
+        "holm_large": 9.99998000004e-06
+      },
+      {
+        "target": "HT",
+        "reference": "LightGBM+",
+        "p_holm": 0.000999800039992,
+        "dMAE": -6.955956705635347,
+        "family": "rfmplus_tests",
+        "draws": 500000,
+        "p_large": 1.999996000008e-06,
+        "hits": 0,
+        "holm_large": 9.99998000004e-06
+      },
+      {
+        "target": "HT",
+        "reference": "XGBoost+",
+        "p_holm": 0.7954409118176364,
+        "dMAE": -0.2023493022571795,
+        "family": "rfmplus_tests",
+        "draws": 500000,
+        "p_large": 0.7967724064551871,
+        "hits": 398386,
+        "holm_large": 0.7967724064551871
+      },
+      {
+        "target": "HT",
+        "reference": "RFM-NN+",
+        "p_holm": 0.000999800039992,
+        "dMAE": 3.054396086575981,
+        "family": "rfmplus_tests",
+        "draws": 500000,
+        "p_large": 3.7999924000152e-05,
+        "hits": 18,
+        "holm_large": 0.000113999772000456
+      },
+      {
+        "target": "HT",
+        "reference": "HT+",
+        "p_holm": 0.0671865626874625,
+        "dMAE": -1.4351272660772627,
+        "family": "rfmplus_tests",
+        "draws": 500000,
+        "p_large": 0.02861194277611445,
+        "hits": 14305,
+        "holm_large": 0.0572238855522289
+      },
+      {
+        "target": "HT-ext",
+        "reference": "RFM-NN",
+        "p_holm": 0.0005998800239952,
+        "dMAE": 2.02783152261456,
+        "family": "sensitivity_tests",
+        "draws": 500000,
+        "p_large": 1.999996000008e-06,
+        "hits": 0,
+        "holm_large": 5.9999880000240005e-06
+      },
+      {
+        "target": "HT-ext",
+        "reference": "LSTM",
+        "p_holm": 0.0085982803439312,
+        "dMAE": 1.664529092498191,
+        "family": "sensitivity_tests",
+        "draws": 500000,
+        "p_large": 0.010395979208041584,
+        "hits": 5197,
+        "holm_large": 0.010395979208041584
+      },
+      {
+        "target": "HT-ext",
+        "reference": "HT",
+        "p_holm": 0.0005998800239952,
+        "dMAE": -0.6509608645209124,
+        "family": "sensitivity_tests",
+        "draws": 500000,
+        "p_large": 1.999996000008e-06,
+        "hits": 0,
+        "holm_large": 5.9999880000240005e-06
+      },
+      {
+        "target": "HT",
+        "reference": "BG/NBD-full",
+        "p_holm": 1.0,
+        "dMAE": 0.2033277271430877,
+        "family": "bgfull_tests",
+        "draws": 500000,
+        "p_large": 0.848750302499395,
+        "hits": 424375,
+        "holm_large": 1.0
+      },
+      {
+        "target": "BG/NBD-full",
+        "reference": "BG/NBD+GG",
+        "p_holm": 1.0,
+        "dMAE": -0.2284486915791414,
+        "family": "bgfull_tests",
+        "draws": 500000,
+        "p_large": 0.8209363581272837,
+        "hits": 410468,
+        "holm_large": 1.0
+      }
+    ]
+  }
+}

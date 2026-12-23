@@ -134,6 +134,29 @@ def table_robust(table, figure, add):
           [1.2, 2.3, 1.6, 4.4, 1.1, 1.6, 4.3], size=8.5)
 
 
+def table_noattn(table, figure, add):
+    m = pd.read_csv(RES / 'noattn_metrics.csv').set_index(['site', 'model'], verify_integrity=True)
+    t = pd.read_csv(RES / 'noattn_tests.csv').set_index(['site', 'reference'], verify_integrity=True)
+    rows = [['Data', 'Model', 'Parameters', 'MAE', 'Seed SD', 'RMSE', 'Gini (×100)',
+             'MAE difference [95% interval]', 'p', 'Gini difference ×100 [95% interval]']]
+    for site, _, _ in SITES:
+        for model, label in [('HT+', 'HT+'), ('HT-pool', 'Matched'), ('HT-pool-tuned', 'Retuned')]:
+            r = m.loc[(site, model)]
+            row = [site if model == 'HT+' else '', label, f'{int(r.parameters):,}', num(r.MAE),
+                   num(r.seed_sd), num(r.RMSE), num(100 * r.Gini)]
+            if model == 'HT+':
+                row += ['–'] * 3
+            else:
+                a = t.loc[(site, model)]
+                assert a.target == 'HT+'
+                row += [f'{num(a.dMAE, sign=True)} [{num(a.low)}, {num(a.high)}]',
+                        '< .001' if a.p_holm < .001 else pval(a.p_holm),
+                        f'{num(100*a.dGini, sign=True)} [{num(100*a.glow)}, {num(100*a.ghigh)}]']
+            rows.append(row)
+    table('Table 7. Attention Ablation with the Same Inputs at Both Retailers', rows,
+          [1, 1.55, 1.7, 1.15, 1.05, 1.4, 1.1, 3.55, 1.1, 3.55], size=8)
+
+
 def figure_design(table, figure, add):
     import matplotlib
     matplotlib.use('Agg')

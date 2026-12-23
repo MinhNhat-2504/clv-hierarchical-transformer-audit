@@ -318,6 +318,7 @@ def build():
         if t.startswith('##'):
             p = paragraph(11)
             run(p, t[2:])
+            p.paragraph_format.keep_with_next = True
             first = True
         elif t.startswith('#'):
             p = paragraph(8)

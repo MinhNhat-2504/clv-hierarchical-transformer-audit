@@ -111,9 +111,32 @@ py -3.11 audit_restarts.py combine
 
 Each fit writes one checkpoint in `logs/audit_restarts/`. The combined `results/audit_restarts.csv` contains five splits × four variants × five training seeds (42, 7, 13, 101, 2024). Collapse means a prediction coefficient of variation below 0.01. The combine command also summarizes an existing file without training. It checks seed 42 against the original audit, pairs noncollapsed forecasts by split and seed, and reports exploratory signed-rank tests and split bootstrap intervals when estimable.
 
+### 4. Paired checks on frozen forecasts
+
+After the primary, expanded, enriched and full-history runs, use `py -3.11 -B review_checks.py`. This CPU-only script creates `results/review_checks.json` or verifies an existing file. It compares HT+ with RFM-NN+ using the same customers and dates, reports sales ratios by forecast origin and counts the invoice lines retained after truncation. It also repeats the original 38 sign-flip tests with 500,000 draws in batches, preserving the original Holm families. The main tables still report the original 5,000-draw tests.
+
+### 5. Attention ablation
+
+Run the following from V4 in a working copy with the enriched input files, HT+ trials, per-seed checkpoints and forecasts in `preds/rfmplus/<site>/`. No original model is retrained. Scoring requires new destinations for the five `noattn_*.csv` files. For a replication, use a separate output copy as described above.
+
+```bash
+py -3.11 -B noattn.py check
+./retry.sh logs/noattn_train.log py -3.11 -B -W ignore noattn.py train UK CJ
+py -3.11 -B score_noattn.py
+```
+
+Both controls use the HT+ observation tensors, all 12 standardized summaries, positional and temporal fields, gate, ZILN head, optimizer, batch size and refit seeds. Each attention sublayer is replaced by a gated projection applied independently to each token. Split the original three input projections into a, b and v. Apply the original output projection to dropout(v + SiLU(a) times b), with elementwise multiplication. The residual, normalization and feed-forward layers are unchanged. Only the masked means aggregate lines and invoices. The dropout rate is retained in the matched run, but the dropout masks act on token features in place of attention weights.
+
+- **Matched** (`HT-pool`) reads the exact selected HT+ settings from the per-site trial CSV. Building the same model before replacing its blocks preserves initialization and parameter count. Head count is only used during initialization.
+- **Retuned** (`HT-pool-tuned`) searches the same active fields with an independent 20-trial TPE study at each retailer. It omits head count. The two controls have separate forecast files and per-seed checkpoints under `preds/noattn/<site>/`. The test periods also informed the choice to run this ablation, so it is exploratory.
+
+`results/noattn_metrics.csv` contains configurations, trainable counts, pooled scores and seed dispersion. The other four files record validation trials, seed scores, per-origin scores, and paired tests. In `noattn_tests.csv`, differences are HT+ minus the indicated control. MAE uses a 5,000-draw customer bootstrap and 5,000 sign flips, with Holm adjustment across the two controls per site. The last sensitivity columns repeat the sign flips with 500,000 draws. Gini intervals use 1,000 bootstrap draws and are descriptive. Multiply Gini scores and differences by 100 for the units in Table 7. The `check` command tests parameter and initialization matching, token independence before pooling, padding invariance and finite gradients.
+
+The seed file includes `MAE_without_seed`, the MAE of the remaining four forecasts averaged after omitting the indicated seed. Subtract the corresponding control value from HT+ for each omitted seed. All reported model comparisons use the full five-seed ensemble.
+
 ## Manuscript
 
-`paper.py` combines the Journal of Logistics, Informatics and Service Science template (`jliss_template.docx`) with the text and references in `text/`. The functions in `tables.py` draw the study design (Figure 1), use the two cohort CSVs for Table 1 and read the aggregate results for Tables 2–6 and Figure 2. The commands below write `paper.docx`, `paper.pdf` and the anonymized Word file in `submission/`. Export that copy separately in Word as `paper_blind.pdf`.
+`paper.py` combines the Journal of Logistics, Informatics and Service Science template (`jliss_template.docx`) with the text and references in `text/`. The functions in `tables.py` draw the study design (Figure 1), use the two cohort CSVs for Table 1 and read the aggregate results for Tables 2–7 and Figure 2. The commands below write `paper.docx`, `paper.pdf` and the anonymized Word file in `submission/`. Export that copy separately in Word as `paper_blind.pdf`.
 
 ```bash
 py -3.11 paper.py
