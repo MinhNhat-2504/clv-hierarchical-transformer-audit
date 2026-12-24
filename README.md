@@ -35,6 +35,6 @@ py -3.11 -W ignore evaluate.py UK CJ
 py -3.11 -W ignore sensitivity.py
 ```
 
-These commands replace the benchmark files in `results/`. Table 5 also reads `results/review_checks.json`, and Tables 4 and 7 read `results/extra_checks.json`, which covers the robustness and ablation runs as well. After retraining any model, repeat those runs, `review_checks.py` and `extra_checks.py` as described in the V4 README before building the paper. Otherwise `paper.py` can stop or combine old and new results. The numbers in `text/` are fixed and do not follow the results.
+These commands replace the benchmark files in `results/`. Table 5 also reads `results/review_checks.json`. Tables 4, 6 and 8 read `results/extra_checks.json`, which covers the robustness and ablation runs as well. Table 8 also reads `results/simple_checks.json` and `results/updates.json`. After retraining any model, repeat those runs, `review_checks.py`, `extra_checks.py`, `simple_checks.py` and `updates.py` as described in the V4 README before building the paper. Otherwise `paper.py` can stop or combine old and new results. The numbers in `text/` are fixed and do not follow the results.
 
 The separate audit scripts, including `audit.py`, require processed files from the original pipeline, available only on request. The original prototype code and report are excluded from this repository. The public benchmark uses neither. The supplied audit results are sufficient for the paper build.

@@ -133,7 +133,7 @@ Both controls use the HT+ observation tensors, all 12 standardized summaries, po
 - **Matched** (`HT-pool`) reads the exact selected HT+ settings from the per-site trial CSV. Building the same model before replacing its blocks preserves initialization and parameter count. Head count is only used during initialization.
 - **Retuned** (`HT-pool-tuned`) searches the same active fields with an independent 20-trial TPE study at each retailer. It omits head count. The two controls have separate forecast files and per-seed checkpoints under `preds/noattn/<site>/`. The test periods also informed the choice to run this ablation, so it is exploratory.
 
-`results/noattn_metrics.csv` contains configurations, trainable counts, pooled scores and seed dispersion. The other four files record validation trials, seed scores, per-origin scores, and paired tests. In `noattn_tests.csv`, differences are HT+ minus the indicated control. MAE uses a 5,000-draw customer bootstrap and 5,000 sign flips, with Holm adjustment across the two controls per site. Columns `p_500k` and `p_holm_500k` repeat the sign flips with 500,000 draws. Gini intervals use 1,000 bootstrap draws and are descriptive. Multiply Gini scores and differences by 100 for the units used in the paper. These files hold the first version with five seeds. Table 8 reports the version with 20 seeds. The `check` command tests parameter and initialization matching, token independence before pooling, padding invariance and finite gradients.
+`results/noattn_metrics.csv` contains configurations, trainable counts, pooled scores and seed dispersion. The other four files record validation trials, seed scores, per-origin scores, and paired tests. In `noattn_tests.csv`, differences are HT+ minus the indicated control. MAE uses a 5,000-draw customer bootstrap and 5,000 sign flips, with Holm adjustment across the two controls per site. Columns `p_500k` and `p_holm_500k` repeat the sign flips with 500,000 draws. Gini intervals use 1,000 bootstrap draws and are descriptive. Multiply Gini scores and differences by 100 for the units used in the paper. These files hold the first version with five seeds. Table 7 reports the version with 20 seeds. The `check` command tests parameter and initialization matching, token independence before pooling, padding invariance and finite gradients.
 
 The seed file includes `MAE_without_seed`, the MAE of the remaining four forecasts averaged after omitting the indicated seed. Subtract the corresponding control value from HT+ for each omitted seed. The comparisons in these files use the full five-seed ensemble.
 
@@ -147,7 +147,7 @@ py -3.11 -B ablation20.py check
 py -3.11 -B ablation20.py score
 ```
 
-Each retailer has four configurations. The versions with and without attention are fitted at the settings selected for HT+ (`HT+_own`, `control_own`) and at the settings selected for the retuned control (`HT+_ctrl`, `control_ctrl`). The seeds are 17, 42, 91, 123, 2026 and 1001 to 1015. `ablation20_metrics.csv` and `ablation20_seeds.csv` hold the scores of the averaged forecasts and of each seed. `ablation20_contrasts.csv` holds three contrasts per retailer, always with attention minus without. Contrast A uses the settings selected for HT+, B uses those selected for the control, and C compares each version at its own settings. The intervals resample customers and seeds together, 5,000 times for MAE and 1,000 times for Gini. Each draw takes the same seeds for both versions. These files supply Table 8.
+Each retailer has four configurations. The versions with and without attention are fitted at the settings selected for HT+ (`HT+_own`, `control_own`) and at the settings selected for the retuned control (`HT+_ctrl`, `control_ctrl`). The seeds are 17, 42, 91, 123, 2026 and 1001 to 1015. `ablation20_metrics.csv` and `ablation20_seeds.csv` hold the scores of the averaged forecasts and of each seed. `ablation20_contrasts.csv` holds three contrasts per retailer, always with attention minus without. Contrast A uses the settings selected for HT+, B uses those selected for the control, and C compares each version at its own settings. The intervals resample customers and seeds together, 5,000 times for MAE and 1,000 times for Gini. Each draw takes the same seeds for both versions. These files supply Table 7.
 
 ### 7. Longer invoice sequences
 
@@ -156,7 +156,7 @@ Each retailer has four configurations. The versions with and without attention a
 py -3.11 -B longhist.py score
 ```
 
-HT+ is refitted at its selected settings with up to 16 invoices of 64 lines on UK and 48 invoices of 32 lines on CJ. Training does not start when less than 4 GB of GPU memory is free. The script first writes the longer tensors to `cohorts/<site>_long.npz`. `longhist_metrics.csv`, `longhist_seeds.csv` and `longhist_contrasts.csv` compare the result with HT+ and RFM-NN+. In the contrasts, each draw takes seeds separately for the two models. The columns `fixed_low` and `fixed_high` hold the MAE interval with the averaged forecasts held fixed, as in Table 7. The metrics file also holds the share of invoice lines read and the share of test histories that stay truncated. In the `ablation20_*` and `longhist_*` files, Gini values are fractions, as in the other CSV files, while `period_error`, `top_tenth`, `lines_read` and `histories_cut` are percentages. In `results/extra_checks.json`, Gini is also a percentage.
+HT+ is refitted at its selected settings with up to 16 invoices of 64 lines on UK and 48 invoices of 32 lines on CJ. Training does not start when less than 4 GB of GPU memory is free. The script first writes the longer tensors to `cohorts/<site>_long.npz`. `longhist_metrics.csv`, `longhist_seeds.csv` and `longhist_contrasts.csv` compare the result with HT+ and RFM-NN+. In the contrasts, each draw takes seeds separately for the two models. The columns `fixed_low` and `fixed_high` hold the MAE interval with the averaged forecasts held fixed, as in Table 6. The metrics file also holds the share of invoice lines read and the share of test histories that stay truncated. In the `ablation20_*` and `longhist_*` files, Gini values are fractions, as in the other CSV files, while `period_error`, `top_tenth`, `lines_read` and `histories_cut` are percentages. In `results/extra_checks.json`, Gini is also a percentage.
 
 ### 8. Changes, equal-sales scores and period errors
 
@@ -164,14 +164,38 @@ HT+ is refitted at its selected settings with up to 16 invoices of 64 lines on U
 py -3.11 -B extra_checks.py
 ```
 
-This CPU-only script takes about two minutes. It needs all saved forecasts of the primary, expanded, enriched, full-history and five-seed ablation runs. It writes `results/extra_checks.json` and `results/selected_settings.json` and stops when one of them exists. The second file lists the settings that each 20-trial search selected and their validation MAE. Dropout has no effect in RFM-NN, RFM-NN+ and LSTM, which have no dropout layer. The first file supplies the columns `Period sales error` and `MAE at equal sales` of Table 4, both change columns and `MAE at equal sales` of Table 7, and the intervals in Sections 4.3, 4.5 and 4.6 that no earlier file holds. Its blocks are
+This CPU-only script takes about two minutes. It needs all saved forecasts of the primary, expanded, enriched, full-history and five-seed ablation runs. It writes `results/extra_checks.json` and `results/selected_settings.json` and stops when one of them exists. The second file lists the settings that each 20-trial search selected and their validation MAE. Dropout has no effect in RFM-NN, RFM-NN+ and LSTM, which have no dropout layer. The first file supplies the columns `Period sales error` and `MAE at equal sales` of Table 4, both change columns and `MAE at equal sales` of Table 6, and the intervals in Sections 4.3, 4.4 and 4.5 that no earlier file holds. Its blocks are
 
 - `models` with the scores of 19 forecasts.
 - `contrasts` with paired differences over the five test dates, as plain MAE, as MAE at equal sales and as normalized Gini. An interval that an earlier result file already holds is copied. The fields `mae_source` and `gini_source` name that file.
 - `views` with the same MAE differences on fewer test dates or with the training seeds resampled together with the customers.
 - `corrected` with HT+ after dividing by its own sales ratio in the last closed window, `rmse` with RMSE differences, and `coverage`, `outcome` and `origin_differences`. The block `coverage` also holds the share of sales in the test windows that came from customers outside the cohorts.
 
-Move both files away and run the script again whenever the forecasts change, because Tables 4 and 7 combine it with the other result files.
+Move both files away and run the script again whenever the forecasts change, because Tables 4, 6 and 8 combine it with the other result files.
+
+### 9. Stronger simple benchmarks
+
+```bash
+py -3.11 -B -W ignore simple_checks.py train UK CJ
+py -3.11 -B simple_checks.py score
+```
+
+The first command takes about a minute on the CPU and the second a few minutes. The first reads the summaries of step 1, the second the same saved forecasts as step 8. Neither overwrites a file. `results/simple_checks.json` holds for each dataset
+
+- `constant` and `Scaled History`: History times one constant, chosen in steps of 0.01 for the lowest MAE over the development origins.
+- `LightGBM-2S` and `LightGBM-TW`, with and without the 12 summaries (+): LightGBM with the two-stage and the Tweedie loss. Inputs, search space, trials and refit seeds are those of LightGBM and LightGBM+. The Tweedie search also covers the variance power. Trials and forecasts are in `preds/losses/<site>/`.
+- `same_season` (UK only): the outcome sales of the cohort formed 364 days earlier, divided by realized sales, with the error for other lags and window lengths. CJ covers one year.
+- `contrasts` in the format of step 8.
+
+### 10. Updating the models at each test date
+
+```bash
+py -3.11 -B -W ignore updates.py check
+./retry.sh logs/updates.log py -3.11 -B -W ignore updates.py train UK CJ
+py -3.11 -B updates.py score
+```
+
+The primary evaluation freezes the learned models after the development origins, while BG/NBD+GG is estimated again at every origin. With the settings of steps 8 and 9, this step trains each learned model except HT-seq, HT-orig and HT-ext again at origins 4, 4.5 and 5 on all earlier origins whose outcome windows have closed. Settings and seeds stay the same, and origins 3 and 3.5 keep the stored forecasts. `check` repeats one stored fit per network. Each fit has a checkpoint in `preds/updates/<site>/_parts/`. `results/updates.json` holds the scores (`models`) and the paired differences (`contrasts`) over all five origins and over the three origins with new fits, and the differences for customers with six or more invoices in the window (`long_histories`).
 
 ## Manuscript
 
