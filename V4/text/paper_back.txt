@@ -1,5 +1,5 @@
 #*Declarations
-Funding: The authors received no financial support for the research, authorship and/or publication of this article.
+Funding: The authors received no financial support for this research or its publication.
 Conflict of interest: The authors declare no conflict of interest.
 Data availability: Online Retail II is available from the UCI Machine Learning Repository [@uci]. Complete Journey is distributed under a CC0 license in the completejourney package [@cj]. The analysis code, cohort definitions, aggregated results and manuscript build scripts are publicly available at https://github.com/MinhNhat-2504/clv-hierarchical-transformer-audit. The prototype files used in the audit are not public, but the repository includes the aggregated audit results.
 Ethics: Not applicable. The study uses public, anonymized transaction records.

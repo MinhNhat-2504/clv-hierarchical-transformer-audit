@@ -1,4 +1,4 @@
-"""Numbers for Tables 4 and 7 and for the text that need only saved forecasts (CPU, no training).
+"""Numbers for Tables 4 and 6 and for the text that need only saved forecasts (CPU, no training).
 
 Writes results/extra_checks.json and results/selected_settings.json once and never overwrites them. The second file
 lists the settings that each 20-trial search selected. The first holds for each dataset:

@@ -98,7 +98,7 @@ def score_frames(site, d, P, shares, count):
         raw, eq = point(y, M, P[ref])
         t = two_way(y, ids, M, P[ref], seeds='independent')
         g = gini_diff(y, ids, dates, M, P[ref], seeds='independent')
-        f = two_way(y, ids, M, P[ref])                  # averaged forecasts held fixed, as in Table 7
+        f = two_way(y, ids, M, P[ref])                  # averaged forecasts held fixed, as in Table 6
         rows.append(dict(site=site, target=NAME, reference=ref, dMAE=raw, low=t['low'], high=t['high'],
                          dMAE_equal=eq, eq_low=t['eq_low'], eq_high=t['eq_high'], dGini=g[0] / 100, glow=g[1] / 100,
                          ghigh=g[2] / 100, seeds='independent', fixed_low=f['low'], fixed_high=f['high']))

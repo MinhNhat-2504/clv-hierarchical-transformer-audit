@@ -106,7 +106,10 @@ def front(abstract):
         if r.find('.//' + qn('w:pict')) is None:
             title_box.remove(r)
     run(p, TITLE)
-    if BLIND:
+    if BLIND:                                         # same height as the author block, so both files have the same pages
+        p = paragraph(1)
+        run(p, '[Author names, affiliations and email addresses removed for blind review]')
+        p.paragraph_format.space_after = Pt(90.2)
         return abstract_block(abstract)
     p = paragraph(1)
     for k, (name, aff) in enumerate(AUTHORS):
@@ -220,8 +223,8 @@ def table(cap, rows, widths, size=10):
             p.alignment = A.CENTER
             f = p.paragraph_format
             f.keep_with_next = j < n - 1
-            f.space_before = Pt(1)
-            f.space_after = Pt(1)
+            f.space_before = Pt(0.5)
+            f.space_after = Pt(0.5)
             f.first_line_indent = Pt(0)
             f.left_indent = Pt(0)
             f.line_spacing = 1.0

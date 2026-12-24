@@ -82,13 +82,9 @@ def table_models(table, figure, add):
             ['HT', 'Invoices, lines and RFM features', 'Attention over lines and invoices', 'Model under test'],
             ['HT-seq', 'Invoices and lines', 'HT without the RFM branch', 'Variant of HT'],
             ['HT-orig', 'Last 20 line revenues', 'Prototype architecture and training', 'Prototype'],
-            ['HT-ext', 'As HT', 'HT with the expanded search', 'Sensitivity analysis'],
             ['Names ending in +', '12 summaries instead of RFM features', 'As the model without the plus sign', 'Robustness check'],
             ['BG/NBD+GG (full history)', 'All purchases before the origin', 'As BG/NBD+GG', 'Robustness check'],
-            ['HT+ with longer inputs', 'As HT+, with more invoices or lines', 'As HT+', 'Robustness check'],
             ['Matched, retuned control', 'As HT+', 'HT+ without attention', 'Ablation']]
-    if not (RES / 'longhist_metrics.csv').exists():
-        rows = [r for r in rows if r[0] != 'HT+ with longer inputs']
     table('Table 2. Forecasting Models and Their Inputs', rows, [3.6, 4.93, 5.34, 2.63], size=8.5)
 
 
@@ -156,19 +152,6 @@ def table_tests(table, figure, add):
           [1.88, 3.3, .95, 3.2, 3.02, .95, 3.2], size=8)
 
 
-def table_groups(table, figure, add):
-    g = pd.read_csv(RES / 'groups.csv').rename(columns={'mean_y': 'Zero forecast'})   # MAE of a zero forecast = mean revenue
-    cols = ['History', 'BG/NBD+GG', 'RF', 'RFM-NN', 'LSTM', 'HT-seq', 'HT', 'Zero forecast']
-    rows = [['Data', 'Invoices in window', 'Share of forecasts', 'Zero outcomes'] + cols]
-    for site, _, cur in SITES:
-        for k, (_, r) in enumerate(g[g.site == site].iterrows()):
-            best = min(r[c] for c in cols)
-            rows.append([f'{site} ({cur})' if k == 0 else '', str(r.group).replace('-', '–'), f'{r.share:.1%}', f'{r.zero:.1%}'] +
-                        [('**' if r[c] == best else '') + num(r[c]) for c in cols])
-    table('Table 6. Mean Absolute Error by Number of Invoices in the Observation Window (Lowest in Bold)', rows,
-          [1.05, 1.5, 1.35, 1.5] + [1.3, 1.98, 1.3, 1.42, 1.3, 1.3, 1.3, 1.3], size=8)
-
-
 def table_robust(table, figure, add):
     """Each model against its own RFM version, or the windowed version for BG/NBD+GG. All intervals come from extra_checks.json."""
     m = pd.concat([pd.read_csv(RES / f'{name}_metrics.csv') for name in ('rfmplus', 'bgfull')])
@@ -184,7 +167,7 @@ def table_robust(table, figure, add):
             rows.append([f'{site} ({cur})' if k == 0 else '', 'BG/NBD+GG (full history)' if model == 'BG/NBD-full' else model,
                          num(r.MAE), estimate(c['dmae'], c['low'], c['high']), num(r.Ratio), num(e['mae_equal_sales']),
                          num(100 * r.Gini), estimate(c['dgini'], c['g_low'], c['g_high'])])
-    table('Table 7. Effect of Richer Inputs on Each Model, with 95% Intervals', rows,
+    table('Table 6. Effect of Richer Inputs Relative to the RFM or Windowed Version, with 95% Intervals', rows,
           [1.05, 3.42, 1.15, 3.2, 1.15, 1.9, 1.35, 2.9], size=8)
 
 
@@ -211,8 +194,27 @@ def table_noattn(table, figure, add):
                              num(r.seed_sd), num(r.Ratio), num(r.MAE_equal), num(100 * r.Gini)])
             rows.append(['', '', 'Difference'] + difference(site, contrast, *pair))
         rows.append(['', 'Each version', 'Difference'] + difference(site, 'C', 'HT+_own', 'control_ctrl'))
-    table('Table 8. Attention Ablation with 20 Training Seeds (Differences with 95% Intervals)', rows,
+    table('Table 7. Attention Ablation with 20 Training Seeds (Differences with 95% Intervals)', rows,
           [1.05, 1.95, 2.4, 3.05, 1.45, 1.05, 3.05, 2.5], size=8)
+
+
+def table_updates(table, figure, add):
+    """Simple rules and learned models, frozen after the development origins and updated at each test origin."""
+    extra, simple, new = (load_json(f'{name}.json') for name in ('extra_checks', 'simple_checks', 'updates'))
+    names = {'LightGBM-2S': 'Two-stage LightGBM', 'LightGBM-TW': 'Tweedie LightGBM'}
+    heads = ['MAE ({}), frozen', 'MAE ({}), updated', 'sales ratio', 'Gini (×100)']
+    rows = [['Model'] + [f'{site} {h.format(cur)}' for site, _, cur in SITES for h in heads]]
+    for model in ['History', 'Scaled History', 'LightGBM-2S', 'LightGBM-TW', 'RFM-NN', 'LSTM', 'HT',
+                  'LightGBM-2S+', 'LightGBM-TW+', 'RFM-NN+', 'HT+']:
+        base = model.rstrip('+')
+        row = [names.get(base, base) + '+' * model.endswith('+')]
+        for site, _, _ in SITES:
+            old = simple[site]['models'].get(model) or extra[site]['models'][model]
+            now = new[site]['models'].get(model)
+            row += [num(old['mae']), num(now['mae']) if now else '–', num((now or old)['ratio']), num((now or old)['gini'])]
+        rows.append(row)
+    table('Table 8. Simple Rules and Learned Models, Frozen and Updated over Time', rows,
+          [3.3, 1.75, 1.75, 1.45, 1.6, 1.75, 1.75, 1.45, 1.6], size=8)
 
 
 def figure_design(table, figure, add):
@@ -253,7 +255,8 @@ def figure_design(table, figure, add):
     figure(out, 'Fig. 1: Study Design', width=16.4)
 
 
-def figure_seeds(table, figure, add, width=15.5, height=2.35):
+def figure_seeds(table, figure, add, width=15.5, height=2.05):
+    """HT-orig is left out because its errors would stretch both axes."""
     import matplotlib
     matplotlib.use('Agg')
     import matplotlib.pyplot as plt
@@ -261,22 +264,26 @@ def figure_seeds(table, figure, add, width=15.5, height=2.35):
     s = pd.read_csv(RES / 'seeds.csv')
     m = pd.read_csv(RES / 'metrics.csv')
     fig, axes = plt.subplots(1, 2, figsize=(7.2, height))
-    models = [x for x in ORDER if x in set(m.model)]
+    models = [x for x in ORDER if x in set(m.model) and x != 'HT-orig']
+    limits = {'UK': (440, 545), 'CJ': (98, 125)}
     for ax, (site, label, cur) in zip(axes, SITES):
-        x = m[m.site == site].set_index('model')
+        x = m[m.site == site].set_index('model').MAE
         y = np.arange(len(models))
-        ax.scatter([x.loc[k, 'MAE'] for k in models], y, color='#2b5c8a', zorder=3, s=22, label='Seed-averaged forecast')
+        ax.scatter(x[models], y, color='#2b5c8a', zorder=3, s=22, label='Seed-averaged forecast')
         for i, k in enumerate(models):
             v = s[(s.site == site) & (s.model == k)].MAE
+            assert v.between(*limits[site]).all() and limits[site][0] < x[k] < limits[site][1]
             if len(v):
                 ax.scatter(v, [i] * len(v), color='#c0504d', s=9, alpha=0.7, zorder=2,
                            label='Single fit' if i == len(models) - 1 else None)
-        ax.axvline(x.loc['BG/NBD+GG', 'MAE'], color='grey', lw=0.8, ls='--')
+        for k, style in (('History', ':'), ('BG/NBD+GG', '--')):
+            ax.axvline(x[k], color='black' if k == 'History' else 'grey', lw=0.9, ls=style, zorder=1, label=k)
+        ax.set_xlim(*limits[site])
         ax.set_yticks(y, models if site == 'UK' else [''] * len(models))
         ax.set_xlabel(f'Mean absolute error ({cur})')
         ax.set_title(label, fontsize=10)
         ax.grid(axis='x', alpha=0.3)
-    axes[1].legend(loc='lower right', fontsize=9.5, frameon=False)
+    axes[1].legend(loc='lower right', fontsize=8.5, frameon=True, framealpha=.9, edgecolor='none', borderpad=.2, labelspacing=.25)
     fig.tight_layout()
     out = RES / 'figure2.png'
     fig.savefig(out, dpi=300)
